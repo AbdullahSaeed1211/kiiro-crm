@@ -16,7 +16,7 @@
     "inboundDomain": "in.example.test",
     "inboundLocalPrefix": "staging-a--",
   },
-  "d1": { "name": "ops-staging-a" },
+  "d1": { "name": "ops-staging-a", "id": "00000000-0000-0000-0000-000000000000" },
   "r2": { "bucket": "ops-staging-a" },
   "rateLimitNamespaces": { "intake": "1001", "auth": "1002" },
   "intake": { "allowedOrigins": [], "turnstileHostnames": [] },
