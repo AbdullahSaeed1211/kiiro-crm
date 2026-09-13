@@ -66,13 +66,15 @@
         {
           "binding": "D1",
           "database_name": "ops-staging-a",
-          "database_id": "00000000-0000-0000-0000-000000000000"
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "remote": true
         }
       ],
       "r2_buckets": [
         {
           "binding": "R2",
-          "bucket_name": "ops-staging-a"
+          "bucket_name": "ops-staging-a",
+          "remote": true
         }
       ],
       "send_email": [
@@ -126,13 +128,15 @@
         {
           "binding": "D1",
           "database_name": "ops-staging-b",
-          "database_id": "00000000-0000-0000-0000-000000000000"
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "remote": true
         }
       ],
       "r2_buckets": [
         {
           "binding": "R2",
-          "bucket_name": "ops-staging-b"
+          "bucket_name": "ops-staging-b",
+          "remote": true
         }
       ],
       "send_email": [
