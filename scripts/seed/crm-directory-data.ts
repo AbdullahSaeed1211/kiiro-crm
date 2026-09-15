@@ -26,6 +26,20 @@ export const ORGANIZATIONS: readonly OrganizationSeed[] = [
     email: 'hello@harbor-pine.example.test',
     source: 'Website form',
   },
+  ...(
+    [
+      ['lakeside-optics', 'Lakeside Optics'],
+      ['acme-cpa', 'Acme CPA'],
+      ['summit-law-office', 'Summit Law Office'],
+      ['summit-legal', 'Summit Legal'],
+      ['acme-gold', 'Acme Gold'],
+      ['fast-lane', 'Fast Lane'],
+      ['hhj', 'Harbor Homes'],
+      ['green-leaf', 'Green Leaf'],
+      ['acme-media', 'Acme Media'],
+      ['bright-squad', 'Bright Squad'],
+    ] as const
+  ).map(([key, name]) => ({ key, name, website: '', phone: '', email: '' })),
 ]
 
 export const CONTACTS: readonly ContactSeed[] = [

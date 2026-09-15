@@ -1,0 +1,8 @@
+{
+  "displayName": "Acme Media",
+  "host": "acme.platform-domain.invalid",
+  "timezone": "America/New_York",
+  "currency": "USD",
+  "ownerEmail": "owner@example.test",
+  "ownerName": "Owner"
+}
