@@ -113,6 +113,7 @@
       ],
       "vars": {
         "TENANT_SLUG": "acme",
+        "TENANT_DISPLAY_NAME": "Acme Media",
         "APP_ORIGIN": "https://crm.example.com",
         "INBOUND_DOMAIN": "in.example.com",
         "TURNSTILE_HOSTNAMES": "example.com,web.example.com",
