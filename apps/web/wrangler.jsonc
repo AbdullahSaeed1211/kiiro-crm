@@ -72,6 +72,7 @@
         {
           "binding": "D1",
           "database_name": "ops-acme",
+          "database_id": "00000000-0000-0000-0000-000000000000",
           "remote": true
         }
       ],
