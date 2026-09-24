@@ -30,6 +30,22 @@ describe('CRM seed data', () => {
       'Bright Squad',
     ])
   })
+
+  it('keeps Bright Squad limited to its verified public website', () => {
+    expect(ORGANIZATIONS.find((item) => item.key === 'bright-squad')).toMatchObject({
+      website: 'https://bright-squad.example.test',
+      phone: '',
+      email: '',
+    })
+  })
+
+  it('keeps Acme CPA contact details aligned with its official contact page', () => {
+    expect(ORGANIZATIONS.find((item) => item.key === 'acme-cpa')).toMatchObject({
+      website: 'https://acme-cpa.example.test',
+      phone: '+1 555-0100',
+      email: 'file@acme-cpa.example.test',
+    })
+  })
 })
 
 describe('CRM seed builders', () => {
