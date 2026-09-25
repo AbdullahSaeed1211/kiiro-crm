@@ -1,8 +1,0 @@
-{
-  "displayName": "Acme Media",
-  "host": "crm.example.com",
-  "timezone": "Asia/Kolkata",
-  "currency": "INR",
-  "ownerEmail": "owner@example.test",
-  "ownerName": "Vivek Thapar"
-}
