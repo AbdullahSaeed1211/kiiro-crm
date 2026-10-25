@@ -20,7 +20,7 @@ The drill must print the rollback command for the first tenant and must not run 
 
 ## Tagged release
 
-The GitHub workflow runs only for tags matching `v*`. It installs the pinned dependencies, runs the complete `pnpm verify` gate, builds the OpenNext artifact once with the web workspace executable, verifies `apps/web/.open-next/worker.js` and its assets, and invokes the loop. The workflow supplies the Cloudflare credentials and the explicit live-operation guard. It invokes the loop only when the `production` environment has `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and a current `INTERNAL_SECRET_<SLUG>` for every tenant; without them it verifies and builds, prints a notice and skips the deploy, so an operator-run release is not repeated by CI.
+The GitHub workflow runs only for tags matching `v*`. It installs the pinned dependencies, runs the complete `pnpm verify` gate, builds the OpenNext artifact once with the web workspace executable, verifies `apps/web/.open-next/worker.js` and its assets, and invokes the loop. The workflow supplies the Cloudflare credentials and the explicit live-operation guard. Real tenant files are not in this repository: the workflow checks out the private repository named by the `TENANTS_REPO` variable (`owner/name`) into `.tenants/` with the read-only `TENANTS_REPO_TOKEN` secret, sets `KIIRO_TENANTS_DIR=.tenants` and regenerates the Wrangler config before the build. Per-tenant internal secrets come from the `TENANT_INTERNAL_SECRETS` secret, one `INTERNAL_SECRET_<SLUG>=<value>` line per tenant, which the workflow exports as masked environment variables. It invokes the loop only when the `production` environment has `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the tenants repository and a current `INTERNAL_SECRET_<SLUG>` for every tenant; without them it verifies and builds, prints a notice and skips the deploy, so an operator-run release is not repeated by CI.
 
 For an operator-run release, use the same sequence after reviewing the build. The shell needs Cloudflare credentials for Wrangler and, for every tenant, `INTERNAL_SECRET_<SLUG>` (the slug upper-cased with `-` as `_`, for example `INTERNAL_SECRET_ACME_CO`), taken from operator custody. Without it the authenticated R2 and email smoke probes cannot run, smoke fails with `authenticated probe not run: set INTERNAL_SECRET_<SLUG>`, and the loop rolls the tenant back.
 
@@ -42,7 +42,7 @@ pnpm tenant:smoke <slug> --execute
 
 ### Tenant-configured email capability
 
-Outbound email is controlled by `email.enabled` in `tenants/<slug>.jsonc`. When it is `false`, Wrangler generation sets
+Outbound email is controlled by `email.enabled` in the tenant's `<slug>.jsonc`. When it is `false`, Wrangler generation sets
 `MAIL_TRANSPORT=disabled`; the settings page, record email actions, password-reset action, and send API all present the
 same unavailable state, while inbound inbox history remains readable. The smoke harness records email as
 `disabled by tenant configuration` and does not call the provider. When it is `true`, the email probe remains required and
@@ -69,7 +69,7 @@ Open any record with a phone number: the Text button should appear. To check wit
 
 ## Rotating a tenant's internal secret
 
-Cloudflare stores Worker secrets write-only, so a lost `INTERNAL_SECRET` cannot be read back; rotate it instead. The Worker's cron and inbound-email bridges read the same binding, so a custom-host tenant needs nothing else. A platform-host tenant's copy in `ops-mail-router` (`INTERNAL_SECRET_<SLUG>`) must be updated too, and so must any CI secret of the same name.
+Cloudflare stores Worker secrets write-only, so a lost `INTERNAL_SECRET` cannot be read back; rotate it instead. The Worker's cron and inbound-email bridges read the same binding, so a custom-host tenant needs nothing else. A platform-host tenant's copy in `ops-mail-router` (`INTERNAL_SECRET_<SLUG>`) must be updated too, and so must its line in the `TENANT_INTERNAL_SECRETS` CI secret.
 
 ```sh
 umask 077 && mkdir -p ~/.ops-secrets
