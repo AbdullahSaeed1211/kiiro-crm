@@ -8,7 +8,7 @@ Waves 2 and 3 run in parallel, as they touch different files. Wave 4 needs wave 
 
 Done: production (`crm.example.com`) runs `v0.2.0`, `/api/v1/health` reports it, every response carries the security headers, Payload's own password routes return 404, and a release without a tenant secret stops before its first remote command.
 
-- If the tag-triggered release workflow stores `INTERNAL_SECRET_ACME`, update it to the value rotated on 2026-09-26 (see the deploy runbook).
+- If the tag-triggered release workflow stores `INTERNAL_SECRET_EXAMPLE`, update it to the value rotated on 2026-09-26 (see the deploy runbook).
 - Findings: none.
 
 ## 2. Task surfaces
@@ -31,9 +31,9 @@ Depends on: nothing. Done when: `members.ts` has no `payload.` call, the identit
 
 ## 4. First-tenant go-live and pilot week
 
-The spec's M8 and M9 milestones (spec §20, §21.2) for the Acme Media tenant, run once wave 2 gives staff usable task screens. The tenant is live at `crm.example.com`; the steps below are not verifiable from this repository and are confirmed with the owner first.
+The spec's M8 and M9 milestones (spec §20, §21.2) for the Acme Agency tenant, run once wave 2 gives staff usable task screens. The tenant is live at `crm.example.com`; the steps below are not verifiable from this repository and are confirmed with the owner first.
 
-- Confirm or finish the M8 go-live items: the website lead forwarder (M8-W1, in the separate Laravel repository), the CSV imports (M8-W2), and outbound email, which `tenants/acme.jsonc` has disabled (`email.enabled: false`).
+- Confirm or finish the M8 go-live items: the website lead forwarder (M8-W1, in the separate Laravel repository), the CSV imports (M8-W2), and outbound email, which `tenants/example.jsonc` has disabled (`email.enabled: false`).
 - Run the pilot week and measure the §20.6 criteria: every website lead lands in the app, active projects and open tasks live only in the app, every staff member signs in on at least three of five workdays and uses My tasks daily, no cross-scope visibility bug, and due-soon and overdue notifications verified.
 - Turn the pilot's friction list into findings in [the UX backlog](backlog/ux.md) and assign them to waves.
 
