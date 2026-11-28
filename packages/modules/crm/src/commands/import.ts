@@ -1,7 +1,6 @@
 import { ok } from '@ops/kernel'
-import { validateCustomValues, visibleFields, type FieldDefinition } from '@ops/platform'
+import { MAX_IMPORT_ROWS, parseCsv, validateCustomValues, visibleFields, type FieldDefinition } from '@ops/platform'
 import { z } from 'zod'
-import { parseCsv } from '../domain/csv'
 import { executeCommand, failure, parse, type CrmResult } from '../domain/helpers'
 import type { CrmDeps } from '../ports/repository'
 import { createOrganizationSchema, createContactSchema, createDealSchema, createLeadSchema } from '../schema'
@@ -9,9 +8,6 @@ import { createContact, createOrganization } from './crud'
 import { customValues } from './import-values'
 import { dealFields, loadDeals, rowDealKey, type DealLookups } from './import-deals'
 import { createDeal, createLead } from './pipeline'
-
-/** The most rows one import takes; larger files go in several imports. */
-export const MAX_IMPORT_ROWS = 500
 
 const IMPORT_TYPES = ['organization', 'contact', 'lead', 'deal'] as const
 type ImportType = (typeof IMPORT_TYPES)[number]

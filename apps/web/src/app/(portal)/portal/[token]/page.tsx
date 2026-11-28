@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import { BILLING_COPY } from '../../../../i18n/billing-copy'
+import { PORTAL_APPROVAL_COPY } from '../../../../i18n/client-approval-copy'
 import { catalogFor, fill } from '../../../../i18n/locale'
 import { PORTAL_CLIENT_COPY } from '../../../../i18n/portal-copy'
+import { loadPortalApprovals } from '../../../../server/billing/portal-approval'
 import { loadPortalView, loadPortalWorkspace } from '../../../../server/billing/portal-page'
+import { ApprovalSections } from './portal-approvals'
 import { awaitsAnswer, DocumentList, InvalidLink, ProjectList, Section, type SectionContext } from './portal-sections'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +18,7 @@ export default async function PortalPage({ params }: Readonly<{ params: Promise<
   const copy = catalogFor(PORTAL_CLIENT_COPY, workspace.locale)
   if (view === undefined) return <InvalidLink copy={copy} />
   const now = Date.now()
+  const approvals = await loadPortalApprovals(view.link.organizationId)
   const context: SectionContext = {
     token,
     copy,
@@ -32,6 +36,11 @@ export default async function PortalPage({ params }: Readonly<{ params: Promise<
         </h1>
         <p className="text-sm text-muted-foreground">{fill(copy.intro, { agency: workspace.brand.appName })}</p>
       </header>
+      <ApprovalSections
+        deliverables={approvals.deliverables}
+        content={approvals.content}
+        where={{ token, copy: catalogFor(PORTAL_APPROVAL_COPY, workspace.locale), locale: context.locale }}
+      />
       {toAnswer.length === 0 ? null : (
         <Section title={copy.toAnswer}>
           <DocumentList documents={toAnswer} context={context} />

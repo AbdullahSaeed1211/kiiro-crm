@@ -44,6 +44,71 @@ export const respondToDeliverableSchema = z.strictObject({
   responseNote: optionalNote,
 })
 
+/** The client's answer from the portal; a request for changes must say what to change. */
+export const answerDeliverableSchema = z
+  .strictObject({
+    deliverableId: nonEmptyId,
+    /** The `updatedAt` of the version the client read. */
+    version,
+    decision: z.enum(['approve', 'request_changes']),
+    note: optionalNote,
+  })
+  .refine((value) => value.decision === 'approve' || (value.note ?? '') !== '', {
+    path: ['note'],
+    message: 'Say what should change.',
+  })
+
+/** The client's answer to one content item. */
+export const answerContentSchema = z
+  .strictObject({
+    contentItemId: nonEmptyId,
+    version,
+    decision: z.enum(['approve', 'request_changes']),
+    note: optionalNote,
+  })
+  .refine((value) => value.decision === 'approve' || (value.note ?? '') !== '', {
+    path: ['note'],
+    message: 'Say what should change.',
+  })
+
+/** The client approves several content items at once; each is checked against the version they read. */
+export const approveContentBatchSchema = z.strictObject({
+  items: z
+    .array(z.strictObject({ contentItemId: nonEmptyId, version }))
+    .min(1)
+    .max(100),
+})
+
+/** Sending content items, chosen by id or by publish month, to one client contact in one message. */
+const sendContentApprovalFields = z.strictObject({
+  contentItemIds: z.array(nonEmptyId).min(1).max(100).optional(),
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/u, 'Use a month like 2026-12.')
+    .optional(),
+  contactId: nonEmptyId.optional(),
+  message: z.string().trim().max(2_000, 'Use 2,000 characters or fewer.').optional(),
+  dryRun: z.boolean().optional(),
+})
+const oneSelection = {
+  check: (value: { contentItemIds?: unknown; month?: unknown }) =>
+    (value.contentItemIds === undefined) !== (value.month === undefined),
+  options: { message: 'Choose contentItemIds or a month, not both.', path: ['contentItemIds'] },
+}
+/** The request body of the batch send; the project comes from the path. */
+export const sendContentApprovalBodySchema = sendContentApprovalFields.refine(oneSelection.check, oneSelection.options)
+export const sendContentApprovalSchema = sendContentApprovalFields
+  .extend({ projectId: nonEmptyId })
+  .refine(oneSelection.check, oneSelection.options)
+
+/** Sending a deliverable to a client contact for approval, or previewing that message. */
+export const sendForApprovalSchema = z.strictObject({
+  deliverableId: nonEmptyId,
+  contactId: nonEmptyId.optional(),
+  message: z.string().trim().max(2_000, 'Use 2,000 characters or fewer.').optional(),
+  dryRun: z.boolean().optional(),
+})
+
 export const createContentItemSchema = z
   .strictObject({
     projectId: nonEmptyId,
@@ -74,7 +139,10 @@ export const updateContentItemSchema = z.strictObject({
       body: z.string().trim().max(20_000).nullable().optional(),
       channel: z.string().trim().max(100).nullable().optional(),
       publishAt: z.number().nonnegative().nullable().optional(),
-      status: z.enum(['draft', 'scheduled', 'published']).optional(),
+      // The client's states are accepted so a form can echo the current one; the command refuses a change to them.
+      status: z
+        .enum(['draft', 'awaiting_approval', 'changes_requested', 'approved', 'scheduled', 'published'])
+        .optional(),
       ownerId: nonEmptyId.optional(),
     })
     .refine((patch) => Object.keys(patch).length > 0, { message: 'Change at least one field.' }),

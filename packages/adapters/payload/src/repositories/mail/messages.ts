@@ -1,7 +1,15 @@
 import type { EmailMessage } from '@ops/module-mail'
 import { fieldOf, idOf, idsOf, numberOf, textOf, type Doc } from '../documents'
 
-const STATUSES: ReadonlySet<string> = new Set(['queued', 'sent', 'failed', 'received', 'quarantined'])
+const STATUSES: ReadonlySet<string> = new Set([
+  'queued',
+  'sent',
+  'failed',
+  'received',
+  'quarantined',
+  'pending_approval',
+  'rejected',
+])
 
 const textList = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
@@ -24,7 +32,9 @@ function requiredFields(doc: Doc): RequiredFields | undefined {
   return { id, direction, messageId, from, occurredAt, status: status as EmailMessage['status'] }
 }
 
-function optionalFields(doc: Doc): Partial<Pick<EmailMessage, 'record' | 'inReplyTo' | 'htmlFileKey' | 'error'>> {
+type Optional = Partial<Pick<EmailMessage, 'record' | 'inReplyTo' | 'htmlFileKey' | 'error'>>
+
+function optionalFields(doc: Doc): Optional {
   const recordType = textOf(doc, 'recordType')
   const recordId = textOf(doc, 'recordId')
   const inReplyTo = textOf(doc, 'inReplyTo')
@@ -35,6 +45,22 @@ function optionalFields(doc: Doc): Partial<Pick<EmailMessage, 'record' | 'inRepl
     ...(inReplyTo === undefined ? {} : { inReplyTo }),
     ...(htmlFileKey === undefined ? {} : { htmlFileKey }),
     ...(error === undefined ? {} : { error }),
+  }
+}
+
+type Approval = Partial<Pick<EmailMessage, 'requestedBy' | 'decidedBy' | 'decidedAt' | 'decisionReason'>>
+
+/** Who asked for a held send and who decided it, when and why; absent for mail nobody had to approve. */
+function approvalFields(doc: Doc): Approval {
+  const requestedBy = idOf(fieldOf(doc, 'requestedBy'))
+  const decidedBy = idOf(fieldOf(doc, 'decidedBy'))
+  const decidedAt = numberOf(doc, 'decidedAt')
+  const decisionReason = textOf(doc, 'decisionReason')
+  return {
+    ...(requestedBy === undefined ? {} : { requestedBy }),
+    ...(decidedBy === undefined ? {} : { decidedBy }),
+    ...(decidedAt === null ? {} : { decidedAt }),
+    ...(decisionReason === undefined ? {} : { decisionReason }),
   }
 }
 
@@ -60,6 +86,7 @@ export function mailMessage(doc: Doc): EmailMessage | undefined {
     status,
     ...(optional.error === undefined ? {} : { error: optional.error }),
     occurredAt,
+    ...approvalFields(doc),
   }
 }
 

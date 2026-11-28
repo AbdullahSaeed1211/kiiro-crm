@@ -5,6 +5,8 @@ import { listOverdueTargets } from './jobs/overdue'
 import { listDigestTargets } from './jobs/digests'
 import { listStalledTargets } from './jobs/stalled'
 import { purgeRejected } from './jobs/rejected'
+import { failAbandonedRuns, pruneNotifications, pruneRuns } from './jobs/hygiene'
+import { resolveEnded } from './jobs/notification-resolve'
 import { createJobRunStore } from './jobs/run-store'
 import type { JobCursor } from './jobs/cursor'
 import type { JobTarget } from './jobs/job-targets'
@@ -41,5 +43,18 @@ export function createJobSources(payload: Payload, stalledDays: number): JobSour
     listStalled: (before, limit, cursor) =>
       listStalledTargets(payload, { before: before - stalledDays * 86_400_000, limit, cursor }),
     deleteRejected: (before, limit, cursor) => purgeRejected(payload, { before, limit, cursor }),
+  }
+}
+
+/** Housekeeping reads and writes: ends stale notifications, fails abandoned runs and applies retention. */
+export function createHygieneSource(payload: Payload, stalledDays: number) {
+  const apply = { apply: true } as const
+  return {
+    resolveEnded: ({ today, staleBefore, now }: { today: number; staleBefore: number; now: number }) =>
+      resolveEnded(payload, { ...apply, today, now, stalledBefore: staleBefore - stalledDays * 86_400_000 }),
+    failAbandonedRuns: (startedBefore: number) => failAbandonedRuns(payload, { ...apply, startedBefore }),
+    pruneNotifications: (input: { readBefore: number; unreadBefore: number }) =>
+      pruneNotifications(payload, { ...apply, now: Date.now(), ...input }),
+    pruneRuns: (before: number) => pruneRuns(payload, { ...apply, before }),
   }
 }

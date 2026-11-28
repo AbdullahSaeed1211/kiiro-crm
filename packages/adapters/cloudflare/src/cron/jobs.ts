@@ -84,7 +84,7 @@ export function createInvitationsExpireJob(deps: ScheduledJobsDeps): CronJob {
   }
 }
 
-/** Checks overdue tasks every window; daily per-recipient keys prevent repeated alerts. */
+/** Checks overdue tasks every window; one notification per task, due date and recipient prevents repeated alerts. */
 export function createOverdueJob(deps: ScheduledJobsDeps): CronJob {
   return {
     name: 'tasks.overdue',

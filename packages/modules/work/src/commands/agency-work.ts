@@ -26,7 +26,8 @@ async function persistDeliverable(deps: WorkDeps, input: Omit<DeliverableRecord,
   })
 }
 
-function isLegalDeliverableResponse(current: DeliverableRecord['status'], next: string): boolean {
+/** Whether a deliverable in status `current` may move to `next`. */
+export function isLegalDeliverableResponse(current: DeliverableRecord['status'], next: string): boolean {
   return (
     (current === 'draft' && next === 'sent_to_client') ||
     (current === 'sent_to_client' && (next === 'approved' || next === 'changes_requested')) ||
@@ -97,6 +98,7 @@ export async function createDeliverable(deps: WorkDeps, input: unknown): Promise
       sentAt: null,
       respondedAt: null,
       respondedBy: null,
+      respondedByContactId: null,
       responseNote: null,
     }),
   )
@@ -117,8 +119,14 @@ export async function respondToDeliverable(deps: WorkDeps, input: unknown): Prom
   const now = deps.clock.now()
   const patch: Parameters<WorkDeps['repo']['updateDeliverable']>[1] =
     status === 'sent_to_client'
-      ? { status, sentAt: now, respondedAt: null, respondedBy: null, responseNote: null }
-      : { status, respondedAt: now, respondedBy: deps.actor.id, responseNote: nullableText(value.responseNote) }
+      ? { status, sentAt: now, respondedAt: null, respondedBy: null, respondedByContactId: null, responseNote: null }
+      : {
+          status,
+          respondedAt: now,
+          respondedBy: deps.actor.id,
+          respondedByContactId: null,
+          responseNote: nullableText(value.responseNote),
+        }
   const saved = await persistDeliverableResponse({
     deps,
     projectId: project.id,

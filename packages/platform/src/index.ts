@@ -22,7 +22,15 @@ export type {
 } from './contracts/access'
 export type { MailAttachment, MailMessage, MailSender, StageStore, UnitOfWork } from './contracts/ports'
 export type { NotificationInput, NotificationStore, NotificationType } from './contracts/notifications'
+export { overdueDedupeKey, stalledDedupeKey } from './contracts/notification-keys'
+export {
+  ABANDONED_RUN_ERROR,
+  RESOLVABLE_NOTIFICATION_TYPES,
+  RETENTION,
+  SYSTEM_NOTIFICATION_TYPES,
+} from './contracts/retention'
 export { can, inScope, isManagerUp, workProfileAllows } from './permissions/policy'
+export { capabilityFlags, type CapabilityFlags, type CapabilityInput } from './permissions/capabilities'
 export { createScopeFilter, MATCH_NOTHING } from './permissions/scope'
 export { changeStage, type ChangeStageDeps } from './workflows/change-stage'
 export {
@@ -33,3 +41,4 @@ export {
   type CustomValue,
   type FieldDefinition,
 } from './fields/custom-fields'
+export { formatCsv, parseCsv, MAX_IMPORT_ROWS } from './csv'

@@ -1,6 +1,7 @@
 import { domainError, err, ok, type Result } from '@ops/kernel'
 
-const MAX_LIMIT = 100
+/** Largest page size a list endpoint accepts. */
+export const MAX_LIMIT = 100
 const DEFAULT_LIMIT = 50
 
 /** Which page of a list was asked for. */

@@ -41,7 +41,7 @@ export const READ_CONTRACTS = {
     method: 'GET',
     path: '/api/v1/email',
     summary:
-      'Emails on a record, newest first, sent and received: {messages:[{id,direction,from,to,subject,text,at,status,read}]}.',
+      'Emails and texts on a record, newest first, sent and received: {messages:[{id,direction,from,to,subject,text,at,status,read,decision}]}. status is pending_approval or rejected for an agent send a person has not approved; decision is {byId,byName,at,reason} once an owner or manager decided, else null.',
     query: [
       { name: 'recordType', description: 'organization, contact, lead, deal, project or task.', schema: RECORD_TYPE },
       { name: 'recordId', description: 'The record id.' },

@@ -12,7 +12,7 @@ import { IMPORT_COPY, type ImportCopy } from '../../../../i18n/import-copy'
 import { ColumnMapper, firstPicks, namesFor } from './column-mapper'
 import { describeClientError } from '../../client-errors'
 
-const TYPES = ['organization', 'contact', 'lead', 'deal'] as const
+const TYPES = ['organization', 'contact', 'lead', 'deal', 'task', 'project'] as const
 type ImportType = (typeof TYPES)[number]
 
 const MAX_BYTES = 5_000_000

@@ -1,4 +1,5 @@
 import type { RequestContext } from '../container'
+import { withDecisionNames } from '../crm/directory/decisions'
 import { emailMessage } from '../crm/directory/normalize'
 import { loadPeople } from '../people'
 
@@ -138,24 +139,25 @@ export async function listRecordEmail(context: RequestContext, ref: RecordRef, l
     overrideAccess: true,
     req: context.req,
   })
-  return found.docs.flatMap((doc) => {
-    const row = doc as unknown as Row
-    const message = emailMessage(row, String(context.actor.id))
-    if (message === null) return []
-    return [
-      {
-        id: message.id,
-        direction: message.direction,
-        from: message.from,
-        to: message.to,
-        subject: message.subject,
-        text: message.textBody.slice(0, 4000),
-        at: message.occurredAt,
-        status: message.status,
-        read: message.isRead,
-      },
-    ]
-  })
+  const messages = await withDecisionNames(
+    context,
+    found.docs.flatMap((doc) => {
+      const message = emailMessage(doc as unknown as Row, String(context.actor.id))
+      return message === null ? [] : [message]
+    }),
+  )
+  return messages.map((message) => ({
+    id: message.id,
+    direction: message.direction,
+    from: message.from,
+    to: message.to,
+    subject: message.subject,
+    text: message.textBody.slice(0, 4000),
+    at: message.occurredAt,
+    status: message.status,
+    read: message.isRead,
+    decision: message.decision,
+  }))
 }
 
 const MATCH_LIMIT = 5

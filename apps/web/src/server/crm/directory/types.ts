@@ -18,11 +18,20 @@ export interface EmailThreadMessage {
   readonly to: readonly string[]
   readonly subject: string
   readonly textBody: string
-  readonly status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined'
+  readonly status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined' | 'pending_approval' | 'rejected'
   readonly occurredAt: number
   readonly threadKey: string
   readonly isRead: boolean
   readonly attachments: readonly { readonly id: string; readonly fileName: string }[]
+  /** Who approved or rejected a send an agent asked for, when and why; null when nobody had to. */
+  readonly decision: SendDecisionView | null
+}
+
+interface SendDecisionView {
+  readonly byId: string | null
+  readonly byName: string | null
+  readonly at: number | null
+  readonly reason: string | null
 }
 
 export interface InboxEmailMessage extends EmailThreadMessage {

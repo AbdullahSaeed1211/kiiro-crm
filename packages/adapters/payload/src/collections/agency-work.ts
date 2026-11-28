@@ -16,7 +16,14 @@ import { filterToReadableParents } from './collaboration/parent-read-hooks'
 
 const OUTCOMES = ['answered', 'no_answer', 'voicemail', 'follow_up'] as const
 const DELIVERABLE_STATUSES = ['draft', 'sent_to_client', 'approved', 'changes_requested'] as const
-const CONTENT_STATUSES = ['draft', 'scheduled', 'published'] as const
+const CONTENT_STATUSES = [
+  'draft',
+  'awaiting_approval',
+  'changes_requested',
+  'approved',
+  'scheduled',
+  'published',
+] as const
 
 function agencyCollection({
   access,
@@ -110,7 +117,10 @@ function projectWasChanged(
 }
 
 function scheduleIsIncomplete(status: unknown, channel: unknown, publishAt: unknown): boolean {
-  return status !== 'draft' && (typeof channel !== 'string' || channel.trim() === '' || typeof publishAt !== 'number')
+  return (
+    (status === 'scheduled' || status === 'published') &&
+    (typeof channel !== 'string' || channel.trim() === '' || typeof publishAt !== 'number')
+  )
 }
 
 function validateContentChange(data: unknown, operation: string, originalDoc: unknown): Record<string, unknown> {
@@ -178,6 +188,8 @@ export const deliverablesCollection = agencyCollection({
     epochMs('sentAt'),
     epochMs('respondedAt'),
     relationshipTo('respondedBy', COLLECTIONS.users),
+    // The client contact who answered through their portal link.
+    relationshipTo('respondedByContact', COLLECTIONS.contacts),
     { name: 'responseNote', type: 'textarea', maxLength: 5_000 },
   ],
   indexes: [{ fields: ['project', 'status', 'updatedAt'] }],
@@ -207,6 +219,11 @@ export const contentItemsCollection = agencyCollection({
       index: true,
     },
     relationshipTo(FIELDS.owner, COLLECTIONS.users, { required: true, index: true }),
+    // Set when staff send the item for client approval; the answer fields mirror a deliverable's.
+    epochMs('approvalSentAt'),
+    epochMs('respondedAt'),
+    relationshipTo('respondedByContact', COLLECTIONS.contacts),
+    { name: 'responseNote', type: 'textarea', maxLength: 5_000 },
   ],
   indexes: [{ fields: ['publishAt', 'project'] }],
   access: projectAccess,

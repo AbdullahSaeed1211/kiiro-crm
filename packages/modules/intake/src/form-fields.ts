@@ -13,27 +13,28 @@ function isIanaTimeZone(value: string): boolean {
 }
 
 /** One question on a hosted intake form. `key` is the answer name sent to intake and mapped to a lead field. */
+export const formFieldSchema = z
+  .object({
+    key: z
+      .string()
+      .trim()
+      .regex(/^[a-z]\w{0,39}$/u),
+    label: z.string().trim().min(1).max(80),
+    type: z.enum(['text', 'email', 'phone', 'textarea', 'select', 'checkbox', 'datetime', 'audio']),
+    required: z.boolean(),
+    options: z.array(z.string().trim().min(1).max(80)).max(MAX_OPTIONS),
+    showWhen: z
+      .object({ field: z.string().min(1), equals: z.string().min(1) })
+      .strict()
+      .optional(),
+    /** Optional per-question presentation zone. Stored answer remains a UTC Unix millisecond. */
+    timeZone: z.string().trim().min(1).refine(isIanaTimeZone, 'Choose a valid IANA time zone.').optional(),
+  })
+  .strict()
+
+/** The questions of one hosted form, with the rules that bind them together. */
 export const formFieldsSchema = z
-  .array(
-    z
-      .object({
-        key: z
-          .string()
-          .trim()
-          .regex(/^[a-z]\w{0,39}$/u),
-        label: z.string().trim().min(1).max(80),
-        type: z.enum(['text', 'email', 'phone', 'textarea', 'select', 'checkbox', 'datetime', 'audio']),
-        required: z.boolean(),
-        options: z.array(z.string().trim().min(1).max(80)).max(MAX_OPTIONS),
-        showWhen: z
-          .object({ field: z.string().min(1), equals: z.string().min(1) })
-          .strict()
-          .optional(),
-        /** Optional per-question presentation zone. Stored answer remains a UTC Unix millisecond. */
-        timeZone: z.string().trim().min(1).refine(isIanaTimeZone, 'Choose a valid IANA time zone.').optional(),
-      })
-      .strict(),
-  )
+  .array(formFieldSchema)
   .max(MAX_FIELDS)
   .refine(
     (fields) => new Set(fields.map((field) => field.key)).size === fields.length,

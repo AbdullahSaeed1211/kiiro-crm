@@ -17,6 +17,20 @@ export interface PortalLink {
   readonly createdAt: number
 }
 
+export type PortalLinkState = 'active' | 'expired' | 'revoked'
+
+/** A portal link without its token hash. */
+export interface PortalLinkSummary {
+  readonly id: Id
+  readonly organizationId: Id
+  readonly contactId: Id
+  readonly email: string
+  readonly state: PortalLinkState
+  readonly expiresAt: number
+  readonly lastOpenedAt: number | null
+  readonly createdAt: number
+}
+
 export type NewPortalLink = Omit<PortalLink, 'id' | 'revokedAt' | 'lastOpenedAt' | 'createdAt'>
 
 export interface PortalLinkStore {

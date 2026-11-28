@@ -4,14 +4,14 @@ import { getPayload, type Payload } from 'payload'
 import { z } from 'zod'
 import { isOutboundEmailEnabled, OUTBOUND_EMAIL_DISABLED_MESSAGE } from '../../../../capabilities'
 import { authenticate, requestForUser, type AuthContext } from '../../../../collaboration/auth'
-import { canReadParent } from '../../../../collaboration/parents'
-import { badRequest, forbidden, payloadNotFoundOrDenied, unauthorized } from '../../../../collaboration/responses'
+import { badRequest, payloadNotFoundOrDenied, unauthorized } from '../../../../collaboration/responses'
 import { failure, success } from '../../../respond'
+import { authorizeAttachments, readAttachmentContent, type Env } from './attachments'
+import { holdNotice, needsApproval } from '../../../approval'
 
 const MAX_RECIPIENTS = 50
 const MAX_SUBJECT = 998
 const MAX_BODY = 200_000
-const MAX_TOTAL_ATTACHMENT_BYTES = 5 * 1024 * 1024 - 128 * 1024
 const RECIPIENT_MESSAGE = `recordType, recordId and 1-${String(MAX_RECIPIENTS)} recipients are required.`
 
 function isEmail(value: string): boolean {
@@ -50,73 +50,10 @@ const sendSchema = z.object({
 
 type SendInput = z.infer<typeof sendSchema>
 
-const attachmentSchema = z.object({
-  id: z.string(),
-  fileKey: z.string(),
-  fileName: z.string(),
-  mime: z.string(),
-  sizeBytes: z.number(),
-})
-
-type AuthorizedAttachment = z.infer<typeof attachmentSchema>
-
-async function loadAttachments(
-  payload: Payload,
-  input: SendInput,
-  user: Record<string, unknown>,
-): Promise<readonly AuthorizedAttachment[] | null> {
-  if (input.attachmentIds.length === 0) return []
-  const result = await payload.find({
-    collection: 'attachments',
-    where: {
-      and: [
-        { id: { in: [...input.attachmentIds] } },
-        { recordType: { equals: input.recordType } },
-        { recordId: { equals: input.recordId } },
-      ],
-    },
-    limit: input.attachmentIds.length,
-    pagination: false,
-    depth: 0,
-    overrideAccess: false,
-    user,
-  })
-  const attachments = result.docs.flatMap((doc) => {
-    const parsed = attachmentSchema.safeParse(doc)
-    return parsed.success ? [parsed.data] : []
-  })
-  return attachments.length === input.attachmentIds.length ? attachments : null
-}
-
-function base64(bytes: ArrayBuffer): string {
-  const data = new Uint8Array(bytes)
-  let binary = ''
-  for (let index = 0; index < data.length; index += 0x8000)
-    binary += String.fromCharCode(...data.subarray(index, Math.min(index + 0x8000, data.length)))
-  return btoa(binary)
-}
-
-type Env = Awaited<ReturnType<typeof getCloudflareContext>>['env']
-
-/** Reads each attachment from storage into a mail attachment, or a 409 when one is gone. */
-async function readAttachmentContent(env: Env, attachments: readonly AuthorizedAttachment[]) {
-  const content = []
-  for (const attachment of attachments) {
-    const object = await env.R2.get(attachment.fileKey)
-    if (object === null) return failure('CONFLICT', 'Attachment is no longer available.')
-    content.push({
-      filename: attachment.fileName,
-      contentType: attachment.mime,
-      content: base64(await object.arrayBuffer()),
-    })
-  }
-  return content
-}
-
 const escapeHtml = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\n', '<br />')
 
-interface Delivery {
+export interface Delivery {
   readonly payload: Payload
   readonly context: AuthContext
   readonly input: SendInput
@@ -124,7 +61,12 @@ interface Delivery {
 }
 
 /** Records the message as queued before sending, so a crash mid-send leaves a visible row. */
-async function queueMessage({ payload, context, input }: Delivery, provisionalId: string): Promise<string> {
+async function queueMessage(
+  { payload, context, input }: Delivery,
+  provisionalId: string,
+  status: 'queued' | 'pending_approval',
+): Promise<string> {
+  const requestedBy = status === 'pending_approval' ? { requestedBy: context.id } : {}
   const created = await payload.create({
     collection: 'emailMessages',
     data: {
@@ -139,7 +81,8 @@ async function queueMessage({ payload, context, input }: Delivery, provisionalId
       subject: input.subject,
       textBody: input.textBody,
       attachments: [...input.attachmentIds],
-      status: 'queued',
+      status,
+      ...requestedBy,
       occurredAt: Date.now(),
     },
     depth: 0,
@@ -189,17 +132,57 @@ async function deliver(delivery: Delivery, id: string, provisionalId: string): P
   }
 }
 
-/** Queues the message, then sends it; a queueing failure answers with the mapped error. */
+/** Queues the message, then sends it, or holds it for a person's approval; a queueing failure answers with the mapped error. */
 async function queueAndDeliver(delivery: Delivery): Promise<Response> {
   const provisionalId = `queued-${crypto.randomUUID()}`
+  const held = needsApproval(delivery.context)
   let queuedId: string
   try {
-    queuedId = await queueMessage(delivery, provisionalId)
+    queuedId = await queueMessage(delivery, provisionalId, held ? 'pending_approval' : 'queued')
   } catch (error) {
     return payloadNotFoundOrDenied(error) ?? failure('INTERNAL', 'Unable to queue the message.')
   }
-  return deliver(delivery, queuedId, provisionalId)
+  if (!held) return deliver(delivery, queuedId, provisionalId)
+  await holdNotice(delivery.payload, delivery.context, {
+    id: queuedId,
+    recordType: delivery.input.recordType,
+    recordId: delivery.input.recordId,
+    what: `an email: ${delivery.input.subject}`,
+  })
+  return success({ status: 'pending_approval', id: queuedId }, 202)
 }
+
+/** The send input a held email was saved with, checked again like a fresh send; undefined if it no longer parses. */
+export function storedEmailInput(row: Record<string, unknown>): SendInput | undefined {
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+  const list = (value: unknown): string[] =>
+    Array.isArray(value) ? value.map((item) => (typeof item === 'string' ? item : '')) : []
+  const parsed = sendSchema.safeParse({
+    recordType: text(row.recordType),
+    recordId: text(row.recordId),
+    to: list(row.to),
+    subject: text(row.subject),
+    textBody: text(row.textBody),
+    attachmentIds: list(row.attachments),
+    inReplyTo: text(row.inReplyTo),
+  })
+  return parsed.success ? parsed.data : undefined
+}
+
+/** Everything a normal send checks, for a held email at approval time; the approver's access applies. */
+export async function prepareApproved(
+  { payload, context, env }: { payload: Payload; context: AuthContext; env: Env },
+  input: SendInput,
+): Promise<Delivery | Response> {
+  if (!isOutboundEmailEnabled(env.MAIL_TRANSPORT)) return failure('UNAVAILABLE', OUTBOUND_EMAIL_DISABLED_MESSAGE)
+  const authorized = await authorizeAttachments(payload, context, input)
+  if (authorized instanceof Response) return authorized
+  const attachments = await readAttachmentContent(env, authorized)
+  return attachments instanceof Response ? attachments : { payload, context, input, attachments }
+}
+
+/** Sends a held email after its approval was recorded; the row is already `queued`. */
+export const deliverApproved = deliver
 
 /** Validates the JSON body, or answers 400. */
 async function readInput(request: Request): Promise<SendInput | Response> {
@@ -211,19 +194,6 @@ async function readInput(request: Request): Promise<SendInput | Response> {
   }
   const parsed = sendSchema.safeParse(body)
   return parsed.success ? parsed.data : badRequest(parsed.error.issues[0]?.message ?? 'The request is invalid.')
-}
-
-/** Checks the caller may read the record and every attachment, and that the attachments fit in one message. */
-async function authorizeAttachments(
-  payload: Payload,
-  context: AuthContext,
-  input: SendInput,
-): Promise<readonly AuthorizedAttachment[] | Response> {
-  if (!(await canReadParent(payload, context, input))) return forbidden()
-  const attachments = await loadAttachments(payload, input, context.user)
-  if (attachments === null) return forbidden()
-  const total = attachments.reduce((sum, attachment) => sum + attachment.sizeBytes, 0)
-  return total > MAX_TOTAL_ATTACHMENT_BYTES ? badRequest('Attachments exceed the 5 MiB message limit.') : attachments
 }
 
 /** Sends an authenticated, record-scoped message and persists queued/sent/failed state for retry visibility. */

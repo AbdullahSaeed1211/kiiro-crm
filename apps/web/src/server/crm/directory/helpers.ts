@@ -1,5 +1,6 @@
 import type { RequestContext } from '../../container'
 import type { Where } from 'payload'
+import { withDecisionNames } from './decisions'
 import { emailMessage, text } from './normalize'
 import type { EmailThreadMessage, InboxEmailMessage, RecordAttachment, RelatedTask } from './types'
 
@@ -43,17 +44,18 @@ export async function listEmailMessages(
     user: context.req.user,
     req: context.req,
   })
-  return result.docs.flatMap((entry) => {
+  const messages = result.docs.flatMap((entry) => {
     const message = emailMessage(entry as unknown as Record<string, unknown>, String(context.actor.id))
     return message === null || message.id === '' ? [] : [message]
   })
+  return withDecisionNames(context, messages)
 }
 
 export async function listInboxMessages(
   context: RequestContext,
   options: Readonly<{
     direction?: 'inbound' | 'outbound'
-    status?: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined'
+    status?: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined' | 'pending_approval' | 'rejected'
   }> = {},
 ): Promise<readonly InboxEmailMessage[]> {
   const filters: Where[] = [

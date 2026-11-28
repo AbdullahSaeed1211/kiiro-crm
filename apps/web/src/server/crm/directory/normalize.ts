@@ -37,7 +37,7 @@ function attachmentList(value: unknown): { readonly id: string; readonly fileNam
 
 type Envelope = Pick<EmailThreadMessage, 'direction' | 'status' | 'from' | 'occurredAt'>
 
-const EMAIL_STATUSES = new Set(['queued', 'sent', 'failed', 'received', 'quarantined'])
+const EMAIL_STATUSES = new Set(['queued', 'sent', 'failed', 'received', 'quarantined', 'pending_approval', 'rejected'])
 
 /** The direction, status, sender and time every stored message must have, or null for a malformed row. */
 function messageEnvelope(value: Record<string, unknown>): Envelope | null {
@@ -60,6 +60,13 @@ function isReadBy(value: Record<string, unknown>, direction: string, viewerId: s
   return direction === 'outbound' || (viewerId !== undefined && textList(value.readBy).includes(viewerId))
 }
 
+function decisionOf(value: Record<string, unknown>): EmailThreadMessage['decision'] {
+  const byId = refId(value.decidedBy)
+  const at = typeof value.decidedAt === 'number' ? value.decidedAt : null
+  if (byId === null && at === null) return null
+  return { byId, byName: null, at, reason: text(value.decisionReason) }
+}
+
 /** Normalizes one stored email row for the thread view, keeping malformed persisted mail out of the UI. */
 export function emailMessage(value: Record<string, unknown>, viewerId?: string): EmailThreadMessage | null {
   const envelope = messageEnvelope(value)
@@ -74,5 +81,6 @@ export function emailMessage(value: Record<string, unknown>, viewerId?: string):
     threadKey: threadKeyOf(value, subject),
     isRead: isReadBy(value, envelope.direction, viewerId),
     attachments: attachmentList(value.attachments),
+    decision: decisionOf(value),
   }
 }

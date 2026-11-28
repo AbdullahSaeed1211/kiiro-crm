@@ -98,7 +98,7 @@ describe('createJobRunStore', () => {
     await expect(other.store.claim(DIGEST_JOB, `${DIGEST_JOB}:7`)).rejects.toBe(failure)
   })
 
-  it('reads and completes the latest run cursor, including clearing it', async () => {
+  it('reads and saves the latest run cursor, including clearing it', async () => {
     const { store, calls } = callsFor({
       find: (args) =>
         args['sort'] === '-windowStart'
@@ -118,13 +118,13 @@ describe('createJobRunStore', () => {
       {
         collection: 'jobRuns',
         id: 'run-new',
-        data: { cursor: { id: 'deal-8', updatedAt: AT }, status: 'completed' },
+        data: { cursor: { id: 'deal-8', updatedAt: AT } },
         overrideAccess: true,
       },
       {
         collection: 'jobRuns',
         id: 'run-new',
-        data: { cursor: null, status: 'completed' },
+        data: { cursor: null },
         overrideAccess: true,
       },
     ])
@@ -353,7 +353,7 @@ describe('createJobSources', () => {
     const cursor = { id: 'before-cursor', updatedAt: AT - 2 }
 
     expect(await createJobSources(payload, 14).listOverdue(AT, 10, cursor)).toEqual([
-      { record: { type: 'task', id: 'after-cursor' }, title: 'After', updatedAt: AT },
+      { record: { type: 'task', id: 'after-cursor' }, title: 'After', updatedAt: AT, dueAt: AT - 1 },
     ])
     expect(calls[1]?.args).toMatchObject({
       collection: 'tasks',

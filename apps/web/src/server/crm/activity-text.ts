@@ -15,6 +15,8 @@ const PHRASES: Readonly<Record<Locale, Readonly<Record<string, string>>>> = {
     'attachment.downloaded': 'File downloaded',
     'email.sent': 'Email sent',
     'email.received': 'Email received',
+    'email.approved': 'Message approved',
+    'email.rejected': 'Message rejected',
     'relation.linked': 'Linked to another record',
   },
   es: {
@@ -31,6 +33,8 @@ const PHRASES: Readonly<Record<Locale, Readonly<Record<string, string>>>> = {
     'attachment.downloaded': 'Archivo descargado',
     'email.sent': 'Correo enviado',
     'email.received': 'Correo recibido',
+    'email.approved': 'Mensaje aprobado',
+    'email.rejected': 'Mensaje rechazado',
     'relation.linked': 'Vinculado a otro registro',
   },
 }

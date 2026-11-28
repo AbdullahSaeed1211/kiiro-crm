@@ -35,14 +35,25 @@ function hasValues<T extends readonly unknown[]>(values: T): values is Present<T
 function deliverableField(key: string): string {
   if (key === 'ownerId') return 'owner'
   if (key === 'attachmentId') return 'attachment'
+  if (key === 'respondedByContactId') return 'respondedByContact'
   return key
 }
 
 function contentField(key: string): string {
-  return key === 'ownerId' ? 'owner' : key
+  if (key === 'ownerId') return 'owner'
+  return key === 'respondedByContactId' ? 'respondedByContact' : key
 }
 
-function mapDeliverable(doc: Doc): DeliverableRecord | undefined {
+/** The fields a client's answer fills, shared by deliverables and content items. */
+function answerFields(doc: Doc) {
+  return {
+    respondedByContactId: idOf(fieldOf(doc, 'respondedByContact')) ?? null,
+    responseNote: textOf(doc, 'responseNote') ?? null,
+  }
+}
+
+/** Maps a stored deliverable, or `undefined` when a required field is missing. */
+export function mapDeliverable(doc: Doc): DeliverableRecord | undefined {
   const id = idOf(fieldOf(doc, 'id'))
   const projectId = idOf(fieldOf(doc, 'project'))
   const ownerId = idOf(fieldOf(doc, 'owner'))
@@ -62,17 +73,29 @@ function mapDeliverable(doc: Doc): DeliverableRecord | undefined {
     sentAt: numberOf(doc, 'sentAt'),
     respondedAt: numberOf(doc, 'respondedAt'),
     respondedBy: idOf(fieldOf(doc, 'respondedBy')) ?? null,
-    responseNote: textOf(doc, 'responseNote') ?? null,
+    ...answerFields(doc),
     createdAt: msOf(fieldOf(doc, 'createdAt')) ?? validUpdatedAt,
     updatedAt: validUpdatedAt,
   }
 }
 
+const CONTENT_STATUS_VALUES = [
+  'draft',
+  'awaiting_approval',
+  'changes_requested',
+  'approved',
+  'scheduled',
+  'published',
+] as const
+
 function contentStatus(value: unknown): ContentItemRecord['status'] | undefined {
-  return value === 'draft' || value === 'scheduled' || value === 'published' ? value : undefined
+  return typeof value === 'string' && CONTENT_STATUS_VALUES.some((status) => status === value)
+    ? (value as ContentItemRecord['status'])
+    : undefined
 }
 
-function mapContentItem(doc: Doc): ContentItemRecord | undefined {
+/** Maps a stored content item, or `undefined` when a required field is missing. */
+export function mapContentItem(doc: Doc): ContentItemRecord | undefined {
   const id = idOf(fieldOf(doc, 'id'))
   const projectId = idOf(fieldOf(doc, 'project'))
   const ownerId = idOf(fieldOf(doc, 'owner'))
@@ -91,6 +114,9 @@ function mapContentItem(doc: Doc): ContentItemRecord | undefined {
     publishAt,
     status: validStatus,
     ownerId: validOwnerId,
+    approvalSentAt: numberOf(doc, 'approvalSentAt'),
+    respondedAt: numberOf(doc, 'respondedAt'),
+    ...answerFields(doc),
     createdAt: msOf(fieldOf(doc, 'createdAt')) ?? validUpdatedAt,
     updatedAt: validUpdatedAt,
   }
@@ -107,6 +133,7 @@ function deliverableData(record: Omit<DeliverableRecord, 'id' | 'createdAt' | 'u
     sentAt: record.sentAt,
     respondedAt: record.respondedAt,
     respondedBy: record.respondedBy,
+    respondedByContact: record.respondedByContactId,
     responseNote: record.responseNote,
   }
 }
@@ -120,6 +147,10 @@ function contentItemData(record: Omit<ContentItemRecord, 'id' | 'createdAt' | 'u
     publishAt: record.publishAt,
     status: record.status,
     owner: record.ownerId,
+    approvalSentAt: record.approvalSentAt,
+    respondedAt: record.respondedAt,
+    respondedByContact: record.respondedByContactId,
+    responseNote: record.responseNote,
   }
 }
 

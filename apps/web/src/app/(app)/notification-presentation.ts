@@ -39,6 +39,7 @@ const KIND_KEYS: Readonly<Record<string, string>> = {
   invitation_accepted: 'invitationAccepted',
   stalled: 'stalled',
   automation: 'automation',
+  client_response: 'clientResponse',
 }
 
 const ACTION_KEYS: Readonly<Partial<Record<string, string>>> = {

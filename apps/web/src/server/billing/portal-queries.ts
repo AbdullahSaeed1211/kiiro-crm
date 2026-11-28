@@ -1,19 +1,14 @@
 import { createPortalLinkStore } from '@ops/adapter-payload'
 import { asId } from '@ops/kernel'
-import { linkWorks, type PortalLink } from '@ops/module-billing'
+import { portalLinkState, type PortalLinkState } from '@ops/module-billing'
 import type { RequestContext } from '../container'
 
 export interface PortalLinkRow {
   readonly id: string
   readonly email: string
-  readonly state: 'active' | 'expired' | 'revoked'
+  readonly state: PortalLinkState
   readonly expiresAt: number
   readonly lastOpenedAt: number | null
-}
-
-function stateOf(link: PortalLink, now: number): PortalLinkRow['state'] {
-  if (link.revokedAt !== null) return 'revoked'
-  return linkWorks(link, now) ? 'active' : 'expired'
 }
 
 export interface PortalRecipient {
@@ -47,7 +42,7 @@ export async function loadClientPortal(
     links: links.map((link) => ({
       id: link.id,
       email: link.email,
-      state: stateOf(link, now),
+      state: portalLinkState(link, now),
       expiresAt: link.expiresAt,
       lastOpenedAt: link.lastOpenedAt,
     })),

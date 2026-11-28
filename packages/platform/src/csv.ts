@@ -36,3 +36,6 @@ function csvCell(value: string): string {
 export function formatCsv(rows: readonly (readonly string[])[]): string {
   return `${BOM}${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`
 }
+
+/** The most rows one import takes; larger files go in several imports. */
+export const MAX_IMPORT_ROWS = 500

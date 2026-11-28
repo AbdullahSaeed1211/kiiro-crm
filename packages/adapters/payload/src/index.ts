@@ -41,8 +41,12 @@ export {
   TWO_FACTOR_REQUIRED,
 } from './collections/people'
 export { createIntakeStore, findIntakeForm, toIntakeForm } from './repositories/intake-store'
-export { createJobRunStore, createJobSources } from './repositories/job-store'
+export { createIntakeAdminRepository } from './repositories/intake-admin-repository'
+export { createHygieneSource, createJobRunStore, createJobSources } from './repositories/job-store'
+export { failAbandonedRuns, pruneNotifications, pruneRuns } from './repositories/jobs/hygiene'
+export { resolveEnded } from './repositories/jobs/notification-resolve'
 export { createBillingRepository, listBillingPage } from './repositories/billing-repository'
+export { createClientApprovalStore } from './repositories/client-approval'
 export { createPortalLinkStore, createPortalReader, decideAsSystem } from './repositories/portal-repository'
 export {
   createCrmRepository,
@@ -55,6 +59,7 @@ export {
   createInboundMailSink,
   createMailIntakePort,
   createMailStore,
+  createApprovalStore,
   createRecordAccess,
   createNotificationStore,
   runMonthlyDesignOrders,

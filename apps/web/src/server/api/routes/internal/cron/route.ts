@@ -2,6 +2,8 @@ import config from '@payload-config'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import {
   createDueSoonJob,
+  createNotificationSweepJob,
+  createRetentionJob,
   createScheduledJobs,
   handleCronRequest,
   rejectUnauthorized,
@@ -12,6 +14,7 @@ import { sweepLapsedLeases } from '@ops/module-work'
 import {
   createLeaseSweepStore,
   createDueItemSource,
+  createHygieneSource,
   createJobRunStore,
   createJobSources,
   createNotificationStore,
@@ -55,6 +58,12 @@ function agencyJobs(payload: Payload, timeZone: string): readonly CronJob[] {
   ]
 }
 
+// Ends notifications whose condition passed, fails abandoned runs and applies retention.
+function housekeepingJobs(payload: Payload, settings: { timezone: string; stalledDays: number }): readonly CronJob[] {
+  const source = createHygieneSource(payload, settings.stalledDays)
+  return [createNotificationSweepJob(source, settings.timezone), createRetentionJob(source, settings.timezone)]
+}
+
 /** Receives the cron trigger the Worker entry forwards and runs the background jobs (spec §13). */
 export async function POST(request: Request): Promise<Response> {
   const { env } = await getCloudflareContext({ async: true })
@@ -94,6 +103,7 @@ export async function POST(request: Request): Promise<Response> {
   })
   return handleCronRequest(request, {
     secret: env.INTERNAL_SECRET,
-    jobs: [...agencyJobs(payload, settings.timezone), ...jobs],
+    runs,
+    jobs: [...agencyJobs(payload, settings.timezone), ...jobs, ...housekeepingJobs(payload, settings)],
   })
 }

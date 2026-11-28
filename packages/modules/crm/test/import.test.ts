@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { importRecords } from '../src/commands/import'
-import { parseCsv } from '../src/domain/csv'
+import { parseCsv } from '@ops/platform'
 import { makeDeps, MemoryCrm } from './memory-crm'
 
 describe('parseCsv', () => {

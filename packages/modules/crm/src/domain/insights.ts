@@ -123,3 +123,43 @@ export function pipelineSummary(input: {
     currency,
   }
 }
+
+export interface RevenueWon {
+  readonly currency: string | null
+  readonly months: readonly MonthTotal[]
+  /** Won deals in the range whose value is in another currency; they are left out of the month values. */
+  readonly otherCurrencyCount: number
+}
+
+/** `YYYY-MM` keys from the month containing `from` to the month containing `to`, oldest first. */
+function monthsBetween(from: number, to: number): string[] {
+  const start = new Date(from)
+  const end = new Date(to)
+  const count = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1
+  return Array.from({ length: count }, (_, at) =>
+    monthKey(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + at, 1)),
+  )
+}
+
+/** Revenue of deals won with a close time in `[from, to)`, per calendar month, in the most used currency. */
+export function revenueWonByMonth(input: {
+  readonly deals: readonly PipelineDeal[]
+  readonly dealStages: readonly Stage[]
+  readonly from: number
+  readonly to: number
+}): RevenueWon {
+  const categoryOf = new Map(input.dealStages.map((stage) => [stage.id, stage.category]))
+  const won = input.deals.filter(
+    (deal) =>
+      categoryOf.get(deal.stageId) === 'done_success' &&
+      deal.closedAt !== null &&
+      deal.closedAt >= input.from &&
+      deal.closedAt < input.to,
+  )
+  const currency = dominantCurrency(won)
+  return {
+    currency,
+    months: wonMonths({ won, months: monthsBetween(input.from, input.to - 1), currency }),
+    otherCurrencyCount: won.filter((deal) => deal.value !== null && deal.value.currency !== currency).length,
+  }
+}

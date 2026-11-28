@@ -7,6 +7,12 @@ export const AGENT_CONTRACTS = {
     summary: 'Who this session or token acts as: id, name, role, kind (human or agent) and whether it is read-only.',
     success: 200,
   },
+  'capabilities.get': {
+    method: 'GET',
+    path: '/api/v1/capabilities',
+    summary: 'What the caller may do here: its identity, allowed areas, enabled features and API limits.',
+    success: 200,
+  },
   'members.agent.create': {
     method: 'POST',
     path: '/api/v1/members/agent',

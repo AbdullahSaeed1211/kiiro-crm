@@ -4,7 +4,7 @@ import { addStages, type StageLabel } from './work/read-models'
 const CLOSED = new Set(['done_success', 'done_failure', 'cancelled'])
 
 /** The initial and terminal stages of every visible workflow for this record type. */
-export async function loadWorkflowStages(context: RequestContext, type: 'task' | 'lead') {
+export async function loadWorkflowStages(context: RequestContext, type: 'task' | 'lead' | 'project') {
   const workflows = await context.payload.find({
     collection: 'workflows',
     where: { recordType: { equals: type } },

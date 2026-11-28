@@ -1,6 +1,7 @@
-import { asId, err, invalidInput, ok, type Id } from '@ops/kernel'
+import { asId, domainError, err, invalidInput, ok, type Id } from '@ops/kernel'
 import type { ContentItemRecord, WorkDeps, WorkResult } from '../ports/work'
 import { createContentItemSchema, updateContentItemSchema } from '../schema'
+import { approvalRefusal, editsApprovedCopy } from './content-approval-rules'
 import {
   activeProjectStaff,
   conflict,
@@ -27,7 +28,10 @@ interface ContentPatchInput {
 
 type ContentPatch = Partial<Omit<ContentItemRecord, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>>
 type PreparedContentPatch =
-  { readonly kind: 'ready'; readonly patch: ContentPatch } | { readonly kind: 'owner' } | { readonly kind: 'schedule' }
+  | { readonly kind: 'ready'; readonly patch: ContentPatch }
+  | { readonly kind: 'owner' }
+  | { readonly kind: 'schedule' }
+  | { readonly kind: 'approval'; readonly message: string }
 
 async function persistContentItem(deps: WorkDeps, input: Omit<ContentItemRecord, 'id' | 'createdAt' | 'updatedAt'>) {
   return deps.uow.run(async () => {
@@ -52,6 +56,8 @@ async function prepareContentPatch(input: {
   const { deps, item, value, project } = input
   const ownerId = value.ownerId === undefined ? undefined : asId(value.ownerId)
   if (ownerId !== undefined && !(await activeProjectStaff(deps, project, ownerId))) return { kind: 'owner' }
+  const refusal = approvalRefusal(item, value)
+  if (refusal !== undefined) return { kind: 'approval', message: refusal }
   const effective = { ...item, ...value }
   if (!validContentSchedule(effective.status, effective.publishAt, nullableText(effective.channel)))
     return { kind: 'schedule' }
@@ -59,6 +65,8 @@ async function prepareContentPatch(input: {
     Object.entries(value).filter(([key, fieldValue]) => key !== 'ownerId' && fieldValue !== undefined),
   ) as ContentPatch
   if (ownerId !== undefined) Object.assign(patch, { ownerId })
+  // An edit to approved copy needs a new approval: it goes back to draft and keeps its approval history.
+  if (editsApprovedCopy(item, value)) Object.assign(patch, { status: 'draft' })
   return { kind: 'ready', patch }
 }
 
@@ -112,6 +120,10 @@ export async function createContentItem(deps: WorkDeps, input: unknown): Promise
     publishAt,
     status,
     ownerId: owner.value,
+    approvalSentAt: null,
+    respondedAt: null,
+    respondedByContactId: null,
+    responseNote: null,
   })
   return ok(saved)
 }
@@ -128,6 +140,7 @@ export async function updateContentItem(deps: WorkDeps, input: unknown): Promise
   const prepared = await prepareContentPatch({ deps, item, value: value.patch, project })
   if (prepared.kind === 'owner') return forbidden(INVALID_PROJECT_MEMBER)
   if (prepared.kind === 'schedule') return err(invalidInput(INVALID_SCHEDULE, []))
+  if (prepared.kind === 'approval') return err(domainError('CONFLICT', prepared.message))
   const saved = await persistContentUpdate({
     deps,
     projectId: project.id,

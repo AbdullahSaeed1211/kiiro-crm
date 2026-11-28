@@ -30,9 +30,14 @@ export interface EmailMessage {
   readonly textBody: string
   readonly htmlFileKey?: string
   readonly attachmentIds: readonly string[]
-  readonly status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined'
+  readonly status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined' | 'pending_approval' | 'rejected'
   readonly error?: string
   readonly occurredAt: number
+  /** The agent member who asked for the send, while a person decides. */
+  readonly requestedBy?: string
+  readonly decidedBy?: string
+  readonly decidedAt?: number
+  readonly decisionReason?: string
 }
 /** A decoded MIME attachment produced by the inbound parser. */
 export interface ParsedAttachment {

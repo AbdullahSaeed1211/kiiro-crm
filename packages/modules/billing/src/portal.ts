@@ -3,7 +3,14 @@ import { isManagerUp } from '@ops/platform'
 import { z } from 'zod'
 import { isExpired } from './domain'
 import type { BillingDocument, BillingResult } from './ports'
-import type { PortalLink, PortalPublicDeps, PortalStaffDeps, PortalView } from './portal-ports'
+import type {
+  PortalLink,
+  PortalLinkState,
+  PortalLinkSummary,
+  PortalPublicDeps,
+  PortalStaffDeps,
+  PortalView,
+} from './portal-ports'
 
 /** How long a portal link works before staff send a new one. */
 export const PORTAL_LINK_DAYS = 30
@@ -22,6 +29,7 @@ const token = z
   .readonly()
 export const issuePortalLinkSchema = z.object({ contactId: id }).strict()
 export const revokePortalLinkSchema = z.object({ id }).strict()
+const listPortalLinksSchema = z.object({ organizationId: id }).strict()
 export const decideQuoteSchema = z.object({ token, quoteId: id, decision: z.enum(['accept', 'decline']) }).strict()
 
 /** Sends a new link to a client contact. The token is returned once, to email or copy; only its hash is kept. */
@@ -72,7 +80,44 @@ export function linkWorks(link: Pick<PortalLink, 'revokedAt' | 'expiresAt'>, now
   return link.revokedAt === null && link.expiresAt > now
 }
 
-async function liveLink(deps: PortalPublicDeps, secret: string): Promise<PortalLink | undefined> {
+/** Whether a link is working, past its expiry or revoked. */
+export function portalLinkState(link: Pick<PortalLink, 'revokedAt' | 'expiresAt'>, now: number): PortalLinkState {
+  if (link.revokedAt !== null) return 'revoked'
+  return linkWorks(link, now) ? 'active' : 'expired'
+}
+
+/** A link as staff and API clients see it: never the token hash. */
+export function portalLinkSummary(link: PortalLink, now: number): PortalLinkSummary {
+  return {
+    id: link.id,
+    organizationId: link.organizationId,
+    contactId: link.contactId,
+    email: link.email,
+    state: portalLinkState(link, now),
+    expiresAt: link.expiresAt,
+    lastOpenedAt: link.lastOpenedAt,
+    createdAt: link.createdAt,
+  }
+}
+
+/** The links sent for one client, newest first. Owners and managers only. */
+export async function listPortalLinks(
+  deps: PortalStaffDeps,
+  input: unknown,
+): Promise<BillingResult<readonly PortalLinkSummary[]>> {
+  if (!isManagerUp(deps.actor)) return fail('FORBIDDEN', 'Only owners and managers can see portal links.')
+  const parsed = listPortalLinksSchema.safeParse(input)
+  if (!parsed.success) return fail('VALIDATION', 'Choose a company.')
+  const links = await deps.links.listForOrganization(asId(parsed.data.organizationId))
+  const now = deps.clock.now()
+  return ok(links.map((link) => portalLinkSummary(link, now)))
+}
+
+/** The link a token opens, or `undefined` for a wrong, expired or revoked one. */
+export async function resolvePortalLink(
+  deps: Pick<PortalPublicDeps, 'links' | 'tokens' | 'clock'>,
+  secret: string,
+): Promise<PortalLink | undefined> {
   if (!token.safeParse(secret).success) return undefined
   const link = await deps.links.findByTokenHash(await deps.tokens.hash(secret))
   return link !== undefined && linkWorks(link, deps.clock.now()) ? link : undefined
@@ -83,7 +128,7 @@ const shown = (document: BillingDocument): boolean => document.status !== 'draft
 
 /** Everything one link may see: its company's sent quotes and invoices, and its projects' progress. */
 export async function openPortal(deps: PortalPublicDeps, secret: string): Promise<BillingResult<PortalView>> {
-  const link = await liveLink(deps, secret)
+  const link = await resolvePortalLink(deps, secret)
   if (link === undefined) return fail('NOT_FOUND', PORTAL_INVALID)
   const [organizationName, documents, projects] = await Promise.all([
     deps.reader.organizationName(link.organizationId),
@@ -115,7 +160,7 @@ async function quoteFor(deps: PortalPublicDeps, link: PortalLink, quoteId: Id): 
 export async function decideQuote(deps: PortalPublicDeps, input: unknown): Promise<BillingResult<BillingDocument>> {
   const parsed = decideQuoteSchema.safeParse(input)
   if (!parsed.success) return fail('NOT_FOUND', PORTAL_INVALID)
-  const link = await liveLink(deps, parsed.data.token)
+  const link = await resolvePortalLink(deps, parsed.data.token)
   if (link === undefined) return fail('NOT_FOUND', PORTAL_INVALID)
   const quote = await quoteFor(deps, link, asId(parsed.data.quoteId))
   if (quote === undefined) return fail('NOT_FOUND', 'Quote not found.')

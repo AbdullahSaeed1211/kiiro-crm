@@ -21,6 +21,7 @@ import { CRM_CONTRACTS } from './contracts-crm'
 import { EXPORT_CONTRACTS } from './contracts-export'
 import { EXTRA_CONTRACTS, listQuery } from './contracts-extra'
 import { AGENT_CONTRACTS } from './contracts-agents'
+import { APPROVAL_LINK_CONTRACTS } from './contracts-approval-links'
 import { ATTENDANCE_CONTRACTS } from './contracts-attendance'
 import { PROJECT_CONTRACTS } from './contracts-projects'
 import { VOICE_CONTRACTS } from './contracts-voice'
@@ -28,12 +29,18 @@ import { READ_CONTRACTS } from './contracts-reads'
 import { GUIDE_CONTRACTS } from './contracts-guides'
 import { QUEUE_CONTRACTS } from './contracts-queue'
 import { OAUTH_CONTRACTS } from './contracts-oauth'
+import { INSIGHTS_CONTRACTS } from './contracts-insights'
+import { SETUP_CONTRACTS } from './contracts-setup'
+import { IMPORT_CONTRACTS } from './contracts-import'
+import { INTAKE_FORM_CONTRACTS } from './contracts-intake'
+import { APPROVAL_CONTRACTS } from './contracts-approval'
 
 /** One endpoint of the product API: the single source for its route, its body validation and `GET /api/v1`. */
 
 /** The product API, keyed by a stable contract id. */
 const API_CONTRACTS = {
   ...AGENT_CONTRACTS,
+  ...APPROVAL_LINK_CONTRACTS,
   ...ATTENDANCE_CONTRACTS,
   ...PROJECT_CONTRACTS,
   ...VOICE_CONTRACTS,
@@ -41,6 +48,11 @@ const API_CONTRACTS = {
   ...GUIDE_CONTRACTS,
   ...QUEUE_CONTRACTS,
   ...OAUTH_CONTRACTS,
+  ...INSIGHTS_CONTRACTS,
+  ...SETUP_CONTRACTS,
+  ...IMPORT_CONTRACTS,
+  ...INTAKE_FORM_CONTRACTS,
+  ...APPROVAL_CONTRACTS,
   'tasks.list': {
     method: 'GET',
     path: '/api/v1/tasks',

@@ -3,7 +3,7 @@ import type { RecordRef } from '@ops/platform'
 import type { Payload, Where } from 'payload'
 import { isTerminalCategory } from '../../collections/workflow-rules'
 import { COLLECTIONS, FIELDS } from '../../contracts/names'
-import { fieldOf, idOf, idsOf, msOf, textOf, type Doc } from '../documents'
+import { fieldOf, idOf, idsOf, msOf, numberOf, textOf, type Doc } from '../documents'
 import { toWorkflow } from '../workflow-mapping'
 
 export interface JobTarget {
@@ -55,7 +55,8 @@ export function target(doc: Doc, type: string): JobTarget[] {
   const ownerId = idOf(fieldOf(doc, FIELDS.owner))
   const assigneeIds = idsOf(fieldOf(doc, FIELDS.assignees))
   const updatedAt = msOf(fieldOf(doc, 'updatedAt'))
-  const dueAt = msOf(fieldOf(doc, 'dueAt'))
+  // `dueAt` is stored as epoch milliseconds, unlike the ISO `updatedAt`.
+  const dueAt = numberOf(doc, 'dueAt')
   return [
     {
       record: { type, id },
@@ -63,7 +64,7 @@ export function target(doc: Doc, type: string): JobTarget[] {
       ...(ownerId === undefined ? {} : { ownerId }),
       ...(assigneeIds.length === 0 ? {} : { assigneeIds }),
       ...(updatedAt === undefined ? {} : { updatedAt }),
-      ...(dueAt === undefined ? {} : { dueAt }),
+      ...(dueAt === null ? {} : { dueAt }),
     },
   ]
 }

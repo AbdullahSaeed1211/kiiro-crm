@@ -44,6 +44,16 @@ export interface JobRunStore {
   saveCursor?(job: string, cursor: JobCursor | undefined): Promise<void>
 }
 
+/** How a claimed run ended; the dispatcher records it once, so no job finalizes its own row. */
+export type JobRunResult =
+  | ({ readonly status: 'completed'; readonly durationMs: number } & CronJobOutcome)
+  | { readonly status: 'failed'; readonly durationMs: number; readonly error: string }
+
+/** Closes the `running` row a job claimed in the window; a job that never claimed one leaves nothing to close. */
+export interface JobRunFinisher {
+  finish(job: string, window: CronWindow, result: JobRunResult): Promise<void>
+}
+
 /** A task or record that can receive a scheduled notification. */
 export interface JobTarget {
   readonly record: RecordRef

@@ -2,6 +2,7 @@ import type { Clock, Id, Result } from '@ops/kernel'
 import type { Actor, Can, StageCategory, StageStore, StageTransition, UnitOfWork, Workflow } from '@ops/platform'
 import type { TaskRepeat } from '../domain/recurrence'
 import type { TaskPriority, TaskRecord as TaskPortRecord } from './tasks'
+import type { ContentItemRecord } from './content'
 import type { ClaimActivity, TaskQueueStore } from './queue'
 
 export type WorkRecordType = 'project' | 'task'
@@ -63,24 +64,14 @@ export interface DeliverableRecord {
   readonly sentAt: number | null
   readonly respondedAt: number | null
   readonly respondedBy: Id | null
+  /** Set instead of `respondedBy` when the client answered through their portal link. */
+  readonly respondedByContactId: Id | null
   readonly responseNote: string | null
   readonly createdAt: number
   readonly updatedAt: number
 }
 
-export type ContentStatus = 'draft' | 'scheduled' | 'published'
-export interface ContentItemRecord {
-  readonly id: Id
-  readonly projectId: Id
-  readonly title: string
-  readonly body: string | null
-  readonly channel: string | null
-  readonly publishAt: number | null
-  readonly status: ContentStatus
-  readonly ownerId: Id
-  readonly createdAt: number
-  readonly updatedAt: number
-}
+export type { ContentItemRecord, ContentStatus } from './content'
 
 export interface ProjectDraft {
   readonly name: string

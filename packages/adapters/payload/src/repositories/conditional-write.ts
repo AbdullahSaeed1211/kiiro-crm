@@ -94,6 +94,31 @@ export async function writeIfUnchanged(payload: Payload, write: VersionedWrite):
   return rows.length > 0
 }
 
+/** Writes `data` in one `UPDATE … WHERE id = ? AND <column> = ? RETURNING id`; true only for the writer that saw `expected`. */
+export async function writeIfColumnEquals(
+  payload: Payload,
+  write: Readonly<{
+    collection: CollectionSlug
+    id: string
+    column: string
+    expected: string
+    data: Readonly<Record<string, unknown>>
+  }>,
+): Promise<boolean> {
+  const db = drizzleAdapter(payload)
+  const table = tableOf(db, write.collection)
+  const values = { ...write.data, updatedAt: new Date().toISOString() }
+  for (const key of Object.keys(values)) columnOf(table, key)
+  const { and, equals } = db.operators
+  const guard = and(equals(columnOf(table, 'id'), write.id), equals(columnOf(table, write.column), write.expected))
+  const rows = await db.drizzle
+    .update(table)
+    .set(values)
+    .where(guard)
+    .returning({ id: columnOf(table, 'id') })
+  return rows.length > 0
+}
+
 /** Sets or clears `deletedAt` while the row is at `expectedUpdatedAt`; returns the new version, or `undefined` on conflict. */
 export async function setDeletedAtIfUnchanged(
   payload: Payload,

@@ -1,6 +1,6 @@
-/* eslint-disable complexity, sonarjs/cognitive-complexity -- timezone and cursor helpers encode state-machine edge cases. */
+/* eslint-disable complexity -- timezone and cursor helpers encode state-machine edge cases. */
 import type { Id } from '@ops/kernel'
-import type { NotificationStore } from '@ops/platform'
+import { overdueDedupeKey, stalledDedupeKey, type NotificationStore } from '@ops/platform'
 import type { CronWindow, JobBatch, JobCursor, JobRunStore, JobTarget } from './cron-job'
 import { localDateFormatter } from './local-date'
 
@@ -134,10 +134,7 @@ export async function notificationCount(input: {
     const recipients = target.assigneeIds ?? recipientsOf(target)
     for (const userId of recipients) {
       attempted += 1
-      const dedupeKey =
-        input.type === 'digest'
-          ? `${userId}:digest:${input.date}`
-          : recordDedupeKey({ target, type: input.type, date: input.date, userId })
+      const dedupeKey = dedupeKeyOf({ ...input, target, userId })
       const result = await input.notifications.insertIfAbsent({
         userId,
         type: input.type,
@@ -151,28 +148,37 @@ export async function notificationCount(input: {
   return { created, skipped: attempted - created }
 }
 
-/** The notice's data; an overdue task also carries its due day in the message, so each missed period reads apart. */
+/** The notice's data; overdue and stalled notices carry the episode marker the sweep compares against the record. */
 function notificationData(
   input: { readonly type: string; readonly timeZone?: string },
   target: JobTarget,
 ): Record<string, unknown> {
-  const { dueAt } = target
-  const { timeZone } = input
-  if (input.type !== 'overdue' || dueAt === undefined || timeZone === undefined) return { title: target.title }
-  return { title: target.title, message: `${target.title} · ${new Date(dueAt).toISOString().slice(0, 10)}` }
+  const { dueAt, updatedAt } = target
+  if (input.type === 'stalled' && updatedAt !== undefined) return { title: target.title, updatedAt }
+  if (input.type !== 'overdue' || dueAt === undefined) return { title: target.title }
+  const message = input.timeZone === undefined ? {} : { message: `${target.title} · ${dueDay(dueAt)}` }
+  return { title: target.title, dueAt, ...message }
 }
+
+const dueDay = (dueAt: number): string => new Date(dueAt).toISOString().slice(0, 10)
 
 function recipientsOf(target: JobTarget): readonly Id[] {
   return target.ownerId === undefined ? [] : [target.ownerId]
 }
 
-function recordDedupeKey(input: {
+/** Overdue and stalled keys name the episode, so an unchanged condition notifies once; other keys name the day. */
+function dedupeKeyOf(input: {
   readonly target: JobTarget
   readonly type: string
   readonly date: string
-  readonly userId: string
+  readonly userId: Id
 }): string {
-  return `${input.target.record.type}:${input.target.record.id}:${input.type}:${input.date}:${input.userId}`
+  const { target, type, date, userId } = input
+  if (type === 'digest') return `${userId}:digest:${date}`
+  const { record, dueAt, updatedAt } = target
+  if (type === 'overdue' && dueAt !== undefined) return overdueDedupeKey({ record, dueAt, userId })
+  if (type === 'stalled' && updatedAt !== undefined) return stalledDedupeKey({ record, updatedAt, userId })
+  return `${record.type}:${record.id}:${type}:${date}:${userId}`
 }
 
 function digestIsDue(

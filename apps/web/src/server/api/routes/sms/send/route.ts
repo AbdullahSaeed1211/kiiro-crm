@@ -7,6 +7,9 @@ import { canReadParent } from '../../../../collaboration/parents'
 import { badRequest, forbidden, unauthorized } from '../../../../collaboration/responses'
 import { internationalNumber, sendSms, smsConfig, type SmsConfig } from '../../../../sms/transport'
 import { failure, success } from '../../../respond'
+import { holdNotice, needsApproval } from '../../../approval'
+
+type Env = Awaited<ReturnType<typeof getCloudflareContext>>['env']
 
 const MAX_BODY = 480
 const NO_NUMBER = 'This record has no phone number with a country code, like +1 555 0100.'
@@ -39,7 +42,7 @@ async function recipientOf(payload: Payload, context: AuthContext, input: SendIn
   return typeof phone === 'string' ? internationalNumber(phone) : undefined
 }
 
-interface Delivery {
+export interface Delivery {
   readonly payload: Payload
   readonly context: AuthContext
   readonly input: SendInput
@@ -68,6 +71,7 @@ function markText(
 /** Saves the text as queued first, sends it, then marks the row sent or failed so a crash leaves a visible row. */
 async function queueAndSend(delivery: Delivery): Promise<Response> {
   const { payload, input, sms, to, context } = delivery
+  const held = needsApproval(context)
   const queued = await payload.create({
     collection: 'emailMessages',
     data: {
@@ -81,7 +85,8 @@ async function queueAndSend(delivery: Delivery): Promise<Response> {
       subject: 'Text message',
       textBody: input.body,
       attachments: [],
-      status: 'queued',
+      status: held ? 'pending_approval' : 'queued',
+      ...(held ? { requestedBy: context.id } : {}),
       occurredAt: Date.now(),
     },
     depth: 0,
@@ -89,15 +94,42 @@ async function queueAndSend(delivery: Delivery): Promise<Response> {
     user: context.user,
     req: requestForUser(payload, context.user),
   })
+  if (!held) return sendQueued(delivery, queued.id)
+  await holdNotice(payload, context, {
+    id: queued.id,
+    recordType: input.recordType,
+    recordId: input.recordId,
+    what: `a text to ${to}`,
+  })
+  return success({ status: 'pending_approval', id: queued.id }, 202)
+}
+
+/** Sends a saved text and marks the row sent or failed; used for a fresh text and for an approved one. */
+export async function sendQueued(delivery: Delivery, id: string): Promise<Response> {
+  const { input, sms, to } = delivery
   try {
     const providerId = await sendSms(sms, { to, body: input.body })
-    await markText(delivery, queued.id, { status: 'sent', messageId: `sms:${providerId}` })
-    return success({ status: 'sent', id: queued.id }, 201)
+    await markText(delivery, id, { status: 'sent', messageId: `sms:${providerId}` })
+    return success({ status: 'sent', id }, 201)
   } catch (error) {
     const reason = error instanceof Error ? error.message.slice(0, 2000) : 'Unable to send the text.'
-    await markText(delivery, queued.id, { status: 'failed', error: reason }).catch(() => undefined)
+    await markText(delivery, id, { status: 'failed', error: reason }).catch(() => undefined)
     return failure('UNAVAILABLE', 'Unable to send the text.', { status: 502 })
   }
+}
+
+/** Everything a normal text checks, for a held text at approval time; the approver's access to the record applies. */
+export async function prepareApprovedText(
+  { payload, context, env }: { payload: Payload; context: AuthContext; env: Env },
+  row: { readonly recordType: string; readonly recordId: string; readonly body: string },
+): Promise<Delivery | Response> {
+  const sms = smsConfig(env)
+  if (sms === undefined) return failure('UNAVAILABLE', 'Text messages are not set up for this workspace.')
+  const parsed = sendSchema.safeParse(row)
+  if (!parsed.success) return badRequest(parsed.error.issues[0]?.message ?? 'The request is invalid.')
+  if (!(await canReadParent(payload, context, parsed.data))) return forbidden()
+  const to = await recipientOf(payload, context, parsed.data).catch(() => undefined)
+  return to === undefined ? badRequest(NO_NUMBER) : { payload, context, input: parsed.data, sms, to }
 }
 
 async function readInput(request: Request): Promise<SendInput | Response> {

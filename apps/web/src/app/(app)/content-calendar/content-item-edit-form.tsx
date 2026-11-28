@@ -150,6 +150,9 @@ function ContentItemFields({
           }}
         >
           <option value="draft">{copy.draft}</option>
+          {status === 'awaiting_approval' ? <option value="awaiting_approval">{copy.awaitingApproval}</option> : null}
+          {status === 'changes_requested' ? <option value="changes_requested">{copy.changesRequested}</option> : null}
+          {status === 'approved' ? <option value="approved">{copy.approved}</option> : null}
           <option value="scheduled">{copy.scheduled}</option>
           <option value="published">{copy.published}</option>
         </NativeSelect>

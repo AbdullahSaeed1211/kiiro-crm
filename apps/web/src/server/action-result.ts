@@ -6,6 +6,8 @@ export interface ActionError {
   readonly message: string
   /** Per-field messages for a `VALIDATION` failure, keyed by input field name, so forms can mark the field. */
   readonly fields?: Readonly<Record<string, string>>
+  /** For `RATE_LIMITED`: how long to wait before trying again. */
+  readonly retryAfterSeconds?: number
 }
 
 /** The one result shape every server action returns (spec §12.1). */
@@ -46,7 +48,9 @@ export function actionError(
 /** Converts a module use-case `Result` into an action result. */
 export function toActionResult<T>(result: Result<T>): ActionResult<T> {
   if (result.ok) return { ok: true, data: result.value }
-  return actionError(result.error.code, result.error.message, fieldsOf(result.error.details))
+  const error = actionError(result.error.code, result.error.message, fieldsOf(result.error.details))
+  const wait = result.error.details?.retryAfterSeconds
+  return typeof wait === 'number' ? { ok: false, error: { ...error.error, retryAfterSeconds: wait } } : error
 }
 
 /** The per-field messages a module attached to a validation error, if any. */

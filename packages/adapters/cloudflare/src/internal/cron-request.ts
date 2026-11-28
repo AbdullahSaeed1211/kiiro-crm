@@ -1,5 +1,5 @@
 import { createJsonLogger, domainError, systemClock, type Clock, type Logger } from '@ops/kernel'
-import type { CronJob } from '../cron/cron-job'
+import type { CronJob, JobRunFinisher } from '../cron/cron-job'
 import { runCron } from '../cron/run-cron'
 import { rejectUnauthorized } from './internal-secret'
 import { domainErrorResponse } from './responses'
@@ -10,6 +10,8 @@ export interface CronRequestDeps {
   readonly secret: string | undefined
   /** Job registry; jobs run in this order. */
   readonly jobs: readonly CronJob[]
+  /** Closes each claimed job run when the job returns or throws. */
+  readonly runs?: JobRunFinisher
   readonly clock?: Clock
   readonly logger?: Logger
 }
@@ -38,6 +40,12 @@ export async function handleCronRequest(request: Request, deps: CronRequestDeps)
   }
   const clock = deps.clock ?? systemClock
   const logger = deps.logger ?? createJsonLogger()
-  const { ran } = await runCron({ scheduledTime, jobs: deps.jobs, clock, logger })
+  const { ran } = await runCron({
+    scheduledTime,
+    jobs: deps.jobs,
+    clock,
+    logger,
+    ...(deps.runs === undefined ? {} : { runs: deps.runs }),
+  })
   return Response.json({ ran })
 }

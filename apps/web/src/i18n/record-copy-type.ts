@@ -53,6 +53,10 @@ export interface RecordCopy {
   // Email thread and composer
   readonly failed: string
   readonly queued: string
+  readonly waitingApproval: string
+  readonly rejected: string
+  readonly approvedBy: string
+  readonly rejectedBy: string
   readonly quarantined: string
   readonly from: string
   readonly to: string

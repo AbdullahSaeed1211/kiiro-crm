@@ -23,6 +23,13 @@ async function userOf(payload: Payload, request: Request): Promise<TypedUser | n
   return (await payload.auth({ headers: request.headers })).user
 }
 
+/** A 403 when the request carries a read-only API token and would change data; `undefined` otherwise. */
+export async function readOnlyRejection(payload: Payload, request: Request): Promise<Response | undefined> {
+  const bearer = /^Bearer (ops_\S+)$/u.exec(request.headers.get('authorization') ?? '')?.[1]
+  const user = bearer === undefined ? null : await userForApiToken(payload, bearer)
+  return user === null ? undefined : readOnlyTokenRejection(request, user)
+}
+
 /** Authenticates a product route with a personal API token or the same Payload cookie as the admin API. */
 export async function authenticate(payload: Payload, request: Request): Promise<AuthContext | null> {
   const authed = await userOf(payload, request)

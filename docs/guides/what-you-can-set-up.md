@@ -63,6 +63,14 @@ Then add quotes and invoices, the newsletter, recurring work and automation rule
 
 **Limits:** no online payment is taken. The link needs no password; the portal shows documents and project progress only, and every step is written to the Security tab.
 
+## Client approval
+
+**You get:** a private link by email that lets a client read a deliverable or a month of social posts and approve it or ask for changes, with no login. The answer is recorded with the contact's name and the version they read, shown in the project's activity, and the owners are notified.
+
+**Set up:** create the deliverable or the content items on the project, then call `POST /api/v1/deliverables/:id/send-for-approval` or `POST /api/v1/projects/:id/content-approvals` (owners and managers send; staff and agents can preview with `dryRun`). Add `dryRun: true` to preview the email. The client needs a contact with an email on the project's company, and email sending must be on for the tenant. Posts waiting on a client show in the Approval tab of the content calendar.
+
+**Limits:** there is no screen to send yet, only the API. A link allows six answers a minute. Posts show as text with the channel and date; there is no platform preview and no comment thread. Each send makes a new link; older links work until they expire or are revoked. A post that was sent can be scheduled only after the client approves it.
+
 ## Send a newsletter
 
 **You get:** a send to subscribed contacts, optionally narrowed by named audiences, with a signed one-click unsubscribe link in every message and the send recorded on each contact's Email tab.

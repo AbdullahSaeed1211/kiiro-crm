@@ -1,15 +1,10 @@
+import { CORE_COLUMNS } from '@ops/module-crm'
+import { WORK_IMPORT_COLUMNS } from '@ops/module-work'
 import { notFound } from 'next/navigation'
 import { findProductContext } from '../../../../../auth/context'
 import { failure } from '../../../../respond'
 
-const CORE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  organization: ['name', 'website', 'phone', 'email'],
-  contact: ['firstName', 'lastName', 'email', 'phone', 'organization'],
-  lead: ['title', 'firstName', 'lastName', 'email', 'phone', 'companyName', 'organization', 'source'],
-  deal: ['title', 'organization', 'value', 'currency', 'stage', 'expectedClose'],
-  project: ['name', 'description', 'targetEndAt'],
-  task: ['title', 'description', 'priority', 'startAt', 'dueAt'],
-}
+const CORE_FIELDS: Readonly<Record<string, readonly string[]>> = { ...CORE_COLUMNS, ...WORK_IMPORT_COLUMNS }
 
 function csvCell(value: string): string {
   return /[",\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value
@@ -26,14 +21,17 @@ export async function GET(
   if (context === null) return failure('UNAUTHORIZED', 'Unauthorized')
   if (!['owner', 'manager'].includes(context.actor.role)) return failure('FORBIDDEN', 'Forbidden')
   const { payload, req } = context
-  const custom = await payload.find({
-    collection: 'fieldDefinitions',
-    where: { recordType: { equals: recordType } },
-    sort: 'position',
-    pagination: false,
-    depth: 0,
-    req,
-  })
+  // Task and project imports read no custom field columns.
+  const custom = Object.hasOwn(WORK_IMPORT_COLUMNS, recordType)
+    ? { docs: [] }
+    : await payload.find({
+        collection: 'fieldDefinitions',
+        where: { recordType: { equals: recordType } },
+        sort: 'position',
+        pagination: false,
+        depth: 0,
+        req,
+      })
   const customKeys = custom.docs.flatMap((field) =>
     typeof field.key === 'string' && field.key.trim() !== '' ? [field.key] : [],
   )

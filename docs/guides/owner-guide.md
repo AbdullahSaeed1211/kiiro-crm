@@ -123,6 +123,10 @@ The Security tab on the same page lists who invited or cancelled an invitation, 
 
 Billing (owners and managers) holds quotes and invoices. Choose a company, add items (quantity, price, tax %), and save a draft. A draft can be edited; once you mark it sent it is fixed. A quote moves from sent to accepted or declined; an accepted quote becomes a draft invoice with the same items, and an invoice moves from sent to paid. Numbers run QUO-0001 and INV-0001. A sent invoice past its due date shows as Overdue, and a sent quote past its valid-until date shows as Expired. Print or save as PDF prints only the document. Each step is written to the Security tab. Taking payment online is not part of this version.
 
+## Ask a client to approve work
+
+A client can approve a deliverable or a month of social posts without signing in. On a project, a deliverable or a batch of content is sent by email with a private link: the client opens it, reads the title, the caption and the channel, and chooses **Approve** or **Request changes** (a note is required). The answer shows on the work with the contact's name, appears in the project's activity, and notifies the project owner and every owner. Each send makes a fresh link that lasts 30 days and can be revoked on the client's Billing tab. An answer belongs to the version the client read: if you edit the work after sending, the client sees the new version and answers again. Approved work cannot be edited as a deliverable; an approved post that you edit returns to Draft and needs a new send. A post that was sent for approval can be scheduled only after it is approved. Preview first: `POST /api/v1/deliverables/:id/send-for-approval` and `POST /api/v1/projects/:id/content-approvals` take `dryRun: true`, which shows the email and sends nothing. The Approval tab on the content calendar lists posts that are with a client.
+
 ## Routines that keep it honest
 
 - **Daily.** Open Leads and clear the overdue markers. Every lead needs a next-action date.

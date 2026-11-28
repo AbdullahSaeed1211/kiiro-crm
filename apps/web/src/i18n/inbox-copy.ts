@@ -12,6 +12,8 @@ export interface InboxCopy {
   readonly receivedStatus: string
   readonly sentStatus: string
   readonly queuedStatus: string
+  readonly waitingStatus: string
+  readonly rejectedStatus: string
   readonly failedStatus: string
   readonly toPrefix: string
   readonly inboxFolder: string
@@ -63,6 +65,8 @@ export const INBOX_COPY: Readonly<Record<Locale, InboxCopy>> = {
     receivedStatus: 'Received',
     sentStatus: 'Sent',
     queuedStatus: 'Queued',
+    waitingStatus: 'Waiting for approval',
+    rejectedStatus: 'Rejected',
     failedStatus: 'Failed',
     toPrefix: 'To',
     inboxFolder: 'Inbox',
@@ -112,6 +116,8 @@ export const INBOX_COPY: Readonly<Record<Locale, InboxCopy>> = {
     receivedStatus: 'Recibido',
     sentStatus: 'Enviado',
     queuedStatus: 'En cola',
+    waitingStatus: 'Esperando aprobación',
+    rejectedStatus: 'Rechazado',
     failedStatus: 'Fallido',
     toPrefix: 'Para',
     inboxFolder: 'Bandeja de entrada',

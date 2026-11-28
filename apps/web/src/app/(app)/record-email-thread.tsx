@@ -8,8 +8,33 @@ import type { RecordCopy } from '../../i18n/record-copy'
 function statusLabel(message: EmailThreadMessage, copy: RecordCopy): string {
   if (message.status === 'failed') return copy.failed
   if (message.status === 'queued') return copy.queued
+  if (message.status === 'pending_approval') return copy.waitingApproval
+  if (message.status === 'rejected') return copy.rejected
   if (message.status === 'quarantined') return copy.quarantined
   return message.direction === 'inbound' ? copy.received : copy.sent
+}
+
+/** Who approved or rejected a held send, when, and the reason a rejection gave; nothing for ordinary mail. */
+function DecisionLine({
+  message,
+  copy,
+  locale,
+}: Readonly<{ message: EmailThreadMessage; copy: RecordCopy; locale: string }>) {
+  const { decision } = message
+  if (decision === null) return null
+  const line = message.status === 'rejected' ? copy.rejectedBy : copy.approvedBy
+  const when =
+    decision.at === null
+      ? ''
+      : formatDate(decision.at, locale, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: 'UTC',
+        })
+  const parts = [line.replace('{name}', decision.byName ?? ''), when, decision.reason ?? '']
+  return <p className="mt-2 text-xs text-muted-foreground">{parts.filter((part) => part !== '').join(' · ')}</p>
 }
 
 export function RecordEmailThread({
@@ -86,6 +111,7 @@ export function RecordEmailThread({
                     <EmailReadButton messageId={message.id} initialRead={message.isRead} label={copy.markRead} />
                   ) : null}
                 </div>
+                <DecisionLine message={message} copy={copy} locale={locale} />
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">
                   {message.textBody || copy.noBody}
                 </p>

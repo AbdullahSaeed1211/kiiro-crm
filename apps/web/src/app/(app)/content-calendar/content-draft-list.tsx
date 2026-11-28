@@ -7,12 +7,24 @@ import { DateField } from '@ops/ui/composites/DateField'
 import type { AgencyWorkCopy } from '../../../i18n/agency-work-copy'
 import type { ContentItem, DraftEdit } from './content-calendar-pieces'
 
-type ContentView = 'draft' | 'scheduled' | 'published'
+type ContentView = 'draft' | 'approval' | 'scheduled' | 'published'
+
+/** Items that were sent to the client and have not been scheduled yet. */
+const APPROVAL_STATES: readonly ContentItem['status'][] = ['awaiting_approval', 'approved', 'changes_requested']
+
+const inView = (item: ContentItem, view: ContentView): boolean =>
+  view === 'approval' ? APPROVAL_STATES.includes(item.status) : item.status === view
 
 function getEmptyMessage(view: ContentView, copy: AgencyWorkCopy): string {
   if (view === 'draft') return copy.noDrafts
+  if (view === 'approval') return copy.noApproval
   if (view === 'scheduled') return copy.noScheduled
   return copy.noPublished
+}
+
+function approvalLabel(status: ContentItem['status'], copy: AgencyWorkCopy): string {
+  if (status === 'approved') return copy.approved
+  return status === 'changes_requested' ? copy.changesRequested : copy.awaitingApproval
 }
 
 function ContentRowControls({
@@ -124,6 +136,9 @@ function ContentRow({
             {item.projectName}
             {item.channel ? ` · ${item.channel}` : ''}
           </p>
+          {APPROVAL_STATES.includes(item.status) ? (
+            <p className="mt-1 text-xs font-medium">{approvalLabel(item.status, copy)}</p>
+          ) : null}
           {item.publishAt !== null ? (
             <p className="mt-1 text-xs text-muted-foreground">
               {new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
@@ -182,10 +197,11 @@ export function ContentDrafts({
   const [view, setView] = useState<ContentView>('draft')
   const views: readonly Readonly<{ key: ContentView; label: string }>[] = [
     { key: 'draft', label: copy.draftView },
+    { key: 'approval', label: copy.approvalView },
     { key: 'scheduled', label: copy.scheduledView },
     { key: 'published', label: copy.publishedView },
   ]
-  const visible = items.filter((item) => item.status === view)
+  const visible = items.filter((item) => inView(item, view))
   const empty = getEmptyMessage(view, copy)
   return (
     <aside className="rounded-lg border bg-card">
@@ -193,7 +209,7 @@ export function ContentDrafts({
         <h2 className="text-sm font-semibold">{copy.contentOverview}</h2>
         <div role="tablist" aria-label={copy.contentOverview} className="mt-3 flex flex-wrap gap-1">
           {views.map((entry) => {
-            const count = items.filter((item) => item.status === entry.key).length
+            const count = items.filter((item) => inView(item, entry.key)).length
             return (
               <Button
                 key={entry.key}

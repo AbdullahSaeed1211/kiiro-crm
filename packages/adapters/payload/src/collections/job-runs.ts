@@ -14,8 +14,10 @@ export const jobRunsCollection = spikeCollection({
     countField('created'),
     countField('skipped'),
     countField('durationMs'),
+    // Why a failed run failed: the job's error text, or `abandoned` for a run the sweep gave up on.
+    textField('error', { maxLength: 500 }),
     // Where a job that stopped at its per-run limit continues next window.
     jsonField('cursor'),
   ],
-  indexes: [{ fields: ['job', 'windowStart'], unique: true }],
+  indexes: [{ fields: ['job', 'windowStart'], unique: true }, { fields: ['job', 'status', 'windowStart'] }],
 })

@@ -37,6 +37,7 @@
     "docs:screenshots": "tsx scripts/screenshots.ts",
     "seed:reconcile": "tsx scripts/reconcile-demo.ts",
     "seed:purge": "tsx scripts/purge-demo.ts",
+    "cleanup:notifications": "tsx scripts/cleanup-notifications.ts",
     "db:reset:local": "tsx scripts/reset-local-db.ts",
     "tenant:backup": "tsx scripts/backup-tenant.ts",
     "tenant:restore": "tsx scripts/restore-tenant.ts",

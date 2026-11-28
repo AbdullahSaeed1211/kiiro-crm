@@ -180,7 +180,7 @@ describe('runMonthlyDesignOrders create and notification retry', () => {
     expect(result).toMatchObject({ processed: 1, created: 0, skipped: 1 })
     expect(state.taskCreates).toBe(1)
     expect(state.notifications).toHaveLength(1)
-    expect(state.jobs.at(-1)).toMatchObject({ status: 'completed' })
+    expect(state.jobs.at(-1)).toMatchObject({ status: 'running' })
   })
 
   it('does not notify an active former assignee who can no longer read the generated task', async () => {
@@ -188,7 +188,7 @@ describe('runMonthlyDesignOrders create and notification retry', () => {
     const result = await runMonthlyDesignOrders(payload, NOW, 'UTC')
     expect(result.processed).toBe(1)
     expect(state.notifications).toHaveLength(0)
-    expect(state.jobs.at(-1)).toMatchObject({ status: 'completed' })
+    expect(state.jobs.at(-1)).toMatchObject({ status: 'running' })
   })
 
   it('does not recreate or notify a generated task that was archived after creation', async () => {

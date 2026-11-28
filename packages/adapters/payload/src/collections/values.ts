@@ -54,6 +54,8 @@ export const ACTIVITY_VERB_VALUES = [
   'attachment.downloaded',
   'email.sent',
   'email.received',
+  'email.approved',
+  'email.rejected',
   'relation.linked',
   'record.converted',
   // Work queue claims (spec §10.2).
@@ -75,6 +77,7 @@ export const NOTIFICATION_TYPE_VALUES = [
   'invitation_accepted',
   'stalled',
   'automation',
+  'client_response',
 ] as const satisfies readonly NotificationType[]
 
 /**
@@ -111,7 +114,15 @@ export const ATTACHMENT_MIME_TYPES = [
 export const EMAIL_DIRECTION_VALUES = ['outbound', 'inbound'] as const
 
 /** Email delivery states of spec §10.4. */
-export const EMAIL_STATUS_VALUES = ['queued', 'sent', 'failed', 'received', 'quarantined'] as const
+export const EMAIL_STATUS_VALUES = [
+  'queued',
+  'sent',
+  'failed',
+  'received',
+  'quarantined',
+  'pending_approval',
+  'rejected',
+] as const
 
 /** Job run states; a run is claimed as `running` so a duplicate cron invocation for the same window is skipped (§13). */
 export const JOB_RUN_STATUS_VALUES = ['running', 'completed', 'failed'] as const

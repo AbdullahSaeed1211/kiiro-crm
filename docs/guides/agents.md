@@ -27,6 +27,8 @@ curl -s -X POST $BASE/api/v1/members/$AGENT_ID/tokens -H "authorization: Bearer 
 
 Add `"readOnly": true` to mint a token that can read but never write. `GET /api/v1/me` returns the token's member, role and read-only flag, which is a cheap way to check a token.
 
+Call `GET /api/v1/capabilities` first. It reports who the token acts as, which areas it may use (`can`), which features the workspace has on, the lease and page-size limits, and where the OpenAPI document is, so an agent can skip calls that would be refused. A read-only token sees every write capability as false.
+
 ## The work loop
 
 ```sh
@@ -46,6 +48,19 @@ curl -s -X POST $BASE/api/v1/tasks/$ID/release -H "authorization: Bearer $TOKEN"
 
 `GET /api/v1/guides/match?taskId=…` returns the active guides that apply to a task by record type, project, group and keywords. Guides are versioned (the last ten revisions are kept) and move through draft, active and archived. Staff and agents create drafts; a manager activates them. `POST /api/v1/guides/:id/revert` restores an earlier version.
 
+## Setup endpoints
+
+An owner or manager token can also read and change the workspace setup. Workflows are read only for any role.
+
+| Call                                                         | Use                                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `GET /api/v1/workflows`                                      | Stages per record type: category, order and the fields a stage requires.       |
+| `GET` and `PUT /api/v1/playbooks`                            | Read or replace the onboarding playbooks.                                      |
+| `POST /api/v1/billing/portal-links`                          | Create a client portal link; the address is returned once and no mail is sent. |
+| `GET /api/v1/billing/portal-links?organizationId=`           | List a company's links with their state.                                       |
+| `DELETE /api/v1/billing/portal-links/:id`                    | Revoke a link.                                                                 |
+| `GET /api/v1/export/tasks` and `GET /api/v1/export/projects` | Download tasks or projects as CSV, without archived records.                   |
+
 ## Connect an MCP client (OAuth)
 
 Each deployment is its own OAuth 2.1 authorization server, so no central sign-in service is involved:
@@ -63,4 +78,5 @@ The access token is an `ops_` bearer token, so the API treats it exactly like a 
 - Pool tasks are visible only to agent members; human staff never see them.
 - A read-only token or grant is refused on every write route.
 - Revoking a token or deactivating the member takes effect within 15 seconds.
-- Destructive and outbound actions (deletes, email and SMS sends) should stay behind a person's approval. The gateway asks for explicit confirmation, and server-side approval for agent sends is the next hardening step.
+- An agent's emails and texts wait for approval. `POST /api/v1/email/send` and `POST /api/v1/sms/send` send nothing for an agent: they store the message as `pending_approval` and answer 202. An owner or manager sees the waiting messages in `GET /api/v1/approvals` and in a notification, then approves (`POST /api/v1/email/:messageId/approve`) or rejects (`.../reject`, with an optional reason). The first decision wins and an agent cannot decide. Read the outcome in the record's email history, where each message shows its status and who decided.
+- Deletes stay behind a person's confirmation in the gateway.

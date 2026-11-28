@@ -22,6 +22,11 @@ export function groupThreads(messages: readonly InboxEmailMessage[]): Thread[] {
   return [...groups.values()]
 }
 
+/** Whether the message went out or is on its way: a send still waiting for approval, or refused, never did. */
+export function wasSent(message: InboxEmailMessage): boolean {
+  return message.direction === 'outbound' && message.status !== 'pending_approval' && message.status !== 'rejected'
+}
+
 export function threadIsUnread(thread: Thread): boolean {
   return thread.some((message) => message.direction === 'inbound' && !message.isRead)
 }
@@ -30,6 +35,8 @@ export function messageLabel(message: InboxEmailMessage, copy: InboxCopy): strin
   if (message.direction === 'inbound') return copy.receivedStatus
   if (message.status === 'failed') return copy.failedStatus
   if (message.status === 'queued') return copy.queuedStatus
+  if (message.status === 'pending_approval') return copy.waitingStatus
+  if (message.status === 'rejected') return copy.rejectedStatus
   return copy.sentStatus
 }
 

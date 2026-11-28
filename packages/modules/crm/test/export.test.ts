@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCsv } from '../src/domain/csv'
-import { parseCsv } from '../src/domain/csv'
+import { formatCsv, parseCsv } from '@ops/platform'
 
 // Spreadsheet programs run a text cell that starts with = + - or @ as a formula, which is how exported data becomes an attack.
 describe('formatCsv', () => {

@@ -17,11 +17,13 @@ export * from './commands/public'
 export { setCustomFieldsSchema } from './schema'
 export { STANDARD_STAGE_FIELDS } from './domain/stage-requirements'
 export { leadMoveDestinationError } from './domain/lead-moves'
-export { formatCsv, parseCsv } from './domain/csv'
+export { formatCsv, parseCsv } from '@ops/platform'
 export { CORE_COLUMNS } from './commands/import'
 export { exportTable, type ExportLookups } from './domain/export'
 export {
   pipelineSummary,
+  revenueWonByMonth,
+  type RevenueWon,
   type MonthTotal,
   type PipelineDeal,
   type PipelineLead,

@@ -1,6 +1,8 @@
 import { CORE_COLUMNS, formatCsv, parseCsv } from '@ops/module-crm'
+import { WORK_IMPORT_COLUMNS } from '@ops/module-work'
 
-export type ImportKind = keyof typeof CORE_COLUMNS
+const COLUMNS = { ...CORE_COLUMNS, ...WORK_IMPORT_COLUMNS }
+export type ImportKind = keyof typeof COLUMNS
 
 /** Other names that spreadsheets and other CRMs use for our columns, in lower case without spaces or marks. */
 const ALIASES: ReadonlyMap<string, string> = new Map(
@@ -43,6 +45,22 @@ const ALIASES: ReadonlyMap<string, string> = new Map(
     expectedclose: 'expectedClose',
     closedate: 'expectedClose',
     expectedclosedate: 'expectedClose',
+    description: 'description',
+    notes: 'description',
+    priority: 'priority',
+    startdate: 'startAt',
+    start: 'startAt',
+    duedate: 'dueAt',
+    due: 'dueAt',
+    deadline: 'dueAt',
+    targetend: 'targetEndAt',
+    enddate: 'targetEndAt',
+    project: 'project',
+    assignee: 'assignee',
+    assignedto: 'assignee',
+    repeat: 'repeat',
+    owner: 'owner',
+    members: 'members',
   }),
 )
 
@@ -50,7 +68,7 @@ const simple = (header: string): string => header.toLowerCase().replaceAll(/[^a-
 
 /** The best matching column for one file header, or undefined when none fits this record type. */
 function guessColumn(kind: ImportKind, header: string): string | undefined {
-  const allowed = CORE_COLUMNS[kind]
+  const allowed = COLUMNS[kind]
   const key = simple(header)
   const exact = allowed.find((column) => simple(column) === key)
   if (exact !== undefined) return exact
@@ -72,7 +90,7 @@ export interface ColumnSuggestion {
 
 /** The headers of a CSV file with a guessed column for each; no choices when the file cannot be read. */
 export function suggestColumns(kind: ImportKind, csv: string): ColumnSuggestion {
-  const allowed = CORE_COLUMNS[kind]
+  const allowed = COLUMNS[kind]
   try {
     const headers = parseCsv(csv)[0] ?? []
     return { allowed, choices: headers.map((header) => ({ header, column: guessColumn(kind, header) })) }

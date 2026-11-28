@@ -8,8 +8,11 @@ Public lead intake: forms, submissions, dedupe.
 
 `submitIntake` validates bounded payloads, enforces exact origins and Turnstile, hashes rate-limit and dedupe keys, and creates one lead per dedupe key. `IntakeForm`, `IntakeSubmission`, and the store, rate-limit, and Turnstile ports describe composition boundaries.
 
+Form management (`listIntakeForms`, `getIntakeForm`, `createIntakeForm`, `updateIntakeForm`, `patchIntakeForm`, `saveIntakeFormFields`, `saveIntakeFieldMap`, `rotateIntakeServerKey`) is for owners and managers. The settings schemas hold every rule on origins, keys, questions and mappings; a stored server key is never returned, only its count.
+
 ## Ports
 
+- `IntakeFormAdminRepository` persists form settings, questions, field maps and server key hashes.
 - `IntakeStore` persists submissions and performs lead, comment, and notification writes.
 - `IntakeRateLimiter` and `IntakeTurnstileVerifier` isolate platform services for local fixtures.
 

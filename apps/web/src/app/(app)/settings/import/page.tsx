@@ -8,7 +8,7 @@ import { ImportForm } from './import-form'
 export const metadata: Metadata = { title: 'Import' }
 export const dynamic = 'force-dynamic'
 
-const TEMPLATES = ['organization', 'contact', 'lead'] as const
+const TEMPLATES = ['organization', 'contact', 'lead', 'task', 'project'] as const
 
 /** Export file slug, and the record type whose name labels it. */
 const EXPORTS = [
@@ -18,7 +18,7 @@ const EXPORTS = [
   ['deals', 'deal'],
 ] as const
 
-const IMPORT_TYPES = ['organization', 'contact', 'lead'] as const
+const IMPORT_TYPES = ['organization', 'contact', 'lead', 'task', 'project'] as const
 
 export default async function ImportSettingsPage({
   searchParams,
@@ -29,7 +29,7 @@ export default async function ImportSettingsPage({
   return (
     <SettingsPage
       title="Import & export"
-      description="Bring organizations, contacts, leads and deals in from a spreadsheet, or download everything as CSV."
+      description="Bring organizations, contacts, leads, deals, tasks and projects in from a spreadsheet, or download records as CSV."
       roles={['owner', 'manager']}
     >
       <SettingsForm>

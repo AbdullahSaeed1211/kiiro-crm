@@ -13,6 +13,7 @@ export type NotificationType =
   | 'invitation_accepted'
   | 'stalled'
   | 'automation'
+  | 'client_response'
 
 /** A notification to insert; `dedupeKey` is unique, so repeating an insert never creates a duplicate. */
 export interface NotificationInput {

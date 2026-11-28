@@ -100,7 +100,8 @@ export const EXTRA_CONTRACTS = {
   'email.send': {
     method: 'POST',
     path: '/api/v1/email/send',
-    summary: 'Send an email from a record and keep it in that record’s history.',
+    summary:
+      'Send an email from a record and keep it in that record’s history. An agent member sends nothing: the email waits for an owner or manager and the call answers 202 {status:"pending_approval",id}.',
     bodyJson: {
       type: 'object',
       properties: {
@@ -131,7 +132,8 @@ export const EXTRA_CONTRACTS = {
   'sms.send': {
     method: 'POST',
     path: '/api/v1/sms/send',
-    summary: 'Text the phone number on a contact, lead or organization (country code required, 480 characters).',
+    summary:
+      'Text the phone number on a contact, lead or organization (country code required, 480 characters). An agent member sends nothing: the text waits for an owner or manager and the call answers 202 {status:"pending_approval",id}.',
     bodyJson: {
       type: 'object',
       properties: {

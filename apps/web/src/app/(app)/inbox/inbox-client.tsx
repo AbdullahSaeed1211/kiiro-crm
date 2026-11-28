@@ -14,7 +14,7 @@ import { InboxComposeDialog } from './inbox-compose-dialog'
 import { InboxFolderRail, InboxFolderToggle } from './inbox-folder-rail'
 import { InboxReader } from './inbox-reader'
 import { InboxThreadRow } from './inbox-thread-row'
-import { folderLabel, groupThreads, threadIsUnread, type Folder, type Thread } from './inbox-model'
+import { folderLabel, groupThreads, threadIsUnread, wasSent, type Folder, type Thread } from './inbox-model'
 import { Archive, AlertCircle, FileText, Inbox as InboxIcon, Mail, Search, Send } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
@@ -22,7 +22,7 @@ import styles from './inbox.module.css'
 
 function matchesFolder(thread: Thread, folder: Folder): boolean {
   if (folder === 'inbox') return thread.some((message) => message.direction === 'inbound')
-  if (folder === 'sent') return thread.some((message) => message.direction === 'outbound')
+  if (folder === 'sent') return thread.some(wasSent)
   if (folder === 'failed') return thread.some((message) => message.status === 'failed')
   return true
 }
@@ -78,7 +78,7 @@ export function InboxClient({
   }, [composeOpen])
 
   const unreadCount = threads.filter(threadIsUnread).length
-  const sentCount = threads.filter((thread) => thread.some((message) => message.direction === 'outbound')).length
+  const sentCount = threads.filter((thread) => thread.some(wasSent)).length
   const failedCount = threads.filter((thread) => thread.some((message) => message.status === 'failed')).length
   const inboxCount = threads.filter((thread) => thread.some((message) => message.direction === 'inbound')).length
   const visibleThreads = filterThreads({ threads, folder, query })

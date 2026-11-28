@@ -33,6 +33,23 @@ export {
 } from './commands/projects'
 export { configureProjectMonthlyDesign } from './commands/monthly-design'
 export { createDeliverable, respondToDeliverable } from './commands/agency-work'
+export { answerDeliverableAsClient, listClientDeliverables, prepareApprovalSend } from './commands/client-approval'
+export {
+  answerContentAsClient,
+  approveContentBatchAsClient,
+  listClientContent,
+  markContentSent,
+  prepareContentApproval,
+} from './commands/client-content-approval'
+export type {
+  ClientAnswerer,
+  ClientAnswerEvent,
+  ClientApprovalDeps,
+  ClientApprovalProject,
+  ClientApprovalStore,
+  ClientContentItem,
+  ClientDeliverable,
+} from './ports/client-approval'
 export { createContentItem, updateContentItem, listContentItems } from './commands/content-items'
 export {
   canMarkTaskOwnerOnly,
@@ -59,7 +76,7 @@ export type {
 export { claimTask, heartbeatTask, releaseTask, taskQueue } from './commands/task-queue'
 export { finishTask } from './commands/task-finish'
 export { sweepLapsedLeases } from './commands/lease-sweep'
-export { PRIORITY_WEIGHT } from './domain/queue'
+export { LEASE_DEFAULT_SECONDS, LEASE_MAX_SECONDS, LEASE_MIN_SECONDS, PRIORITY_WEIGHT } from './domain/queue'
 export { claimTaskSchema, finishTaskSchema, releaseTaskSchema, taskQueueSchema } from './queue-schema'
 export { addTaskToTodayPlan, removeTaskFromTodayPlan } from './commands/task-day-plan'
 export { carryTaskToNextDay } from './commands/task-day-plan'
@@ -97,9 +114,19 @@ export {
   monthlyDesignConfigSchema,
   updateContentItemSchema,
   respondToDeliverableSchema,
+  answerContentSchema,
+  answerDeliverableSchema,
+  approveContentBatchSchema,
+  sendContentApprovalBodySchema,
+  sendContentApprovalSchema,
+  sendForApprovalSchema,
   updateTaskSchema,
 } from './schema'
+export { projectExportTable, taskExportTable, type WorkExportLookups } from './domain/export'
+export { listPlaybooks, replacePlaybooks, type PlaybookDeps, type PlaybookStore } from './commands/playbooks'
 export { playbookPlan, playbookSchema, playbooksSchema, type Playbook, type WonDeal } from './domain/playbooks'
 export { checkIn, checkOut, listAttendance, attendancePunchSchema, attendanceCheckoutSchema } from './attendance'
 export type { AttendanceRecord, AttendanceRepository, AttendanceDeps } from './attendance'
 export * from './guides'
+export { importWorkRecords, WORK_IMPORT_COLUMNS, type WorkImportReport } from './commands/import'
+export type { ImportPerson, WorkImportLookups } from './commands/import-resolve'

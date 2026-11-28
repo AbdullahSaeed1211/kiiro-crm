@@ -902,6 +902,8 @@ export interface Activity {
     | 'attachment.downloaded'
     | 'email.sent'
     | 'email.received'
+    | 'email.approved'
+    | 'email.rejected'
     | 'relation.linked'
     | 'record.converted'
     | 'task.claimed'
@@ -1012,7 +1014,8 @@ export interface Notification {
     | 'email_received'
     | 'invitation_accepted'
     | 'stalled'
-    | 'automation';
+    | 'automation'
+    | 'client_response';
   recordType?: ('organization' | 'project' | 'task' | 'contact' | 'lead' | 'deal') | null;
   recordId?: string | null;
   actor?: (string | null) | User;
@@ -1074,8 +1077,15 @@ export interface EmailMessage {
     | number
     | boolean
     | null;
-  status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined';
+  status: 'queued' | 'sent' | 'failed' | 'received' | 'quarantined' | 'pending_approval' | 'rejected';
   error?: string | null;
+  requestedBy?: (string | null) | User;
+  decidedBy?: (string | null) | User;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  decidedAt?: number | null;
+  decisionReason?: string | null;
   /**
    * UTC time in milliseconds since 1970-01-01
    */
@@ -1099,6 +1109,7 @@ export interface JobRun {
   created?: number | null;
   skipped?: number | null;
   durationMs?: number | null;
+  error?: string | null;
   cursor?:
     | {
         [k: string]: unknown;
@@ -1397,6 +1408,7 @@ export interface Deliverable {
    */
   respondedAt?: number | null;
   respondedBy?: (string | null) | User;
+  respondedByContact?: (string | null) | Contact;
   responseNote?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1415,8 +1427,18 @@ export interface ContentItem {
    * UTC time in milliseconds since 1970-01-01
    */
   publishAt?: number | null;
-  status: 'draft' | 'scheduled' | 'published';
+  status: 'draft' | 'awaiting_approval' | 'changes_requested' | 'approved' | 'scheduled' | 'published';
   owner: string | User;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  approvalSentAt?: number | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  respondedAt?: number | null;
+  respondedByContact?: (string | null) | Contact;
+  responseNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2477,6 +2499,10 @@ export interface EmailMessagesSelect<T extends boolean = true> {
   readBy?: T;
   status?: T;
   error?: T;
+  requestedBy?: T;
+  decidedBy?: T;
+  decidedAt?: T;
+  decisionReason?: T;
   occurredAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2493,6 +2519,7 @@ export interface JobRunsSelect<T extends boolean = true> {
   created?: T;
   skipped?: T;
   durationMs?: T;
+  error?: T;
   cursor?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2675,6 +2702,7 @@ export interface DeliverablesSelect<T extends boolean = true> {
   sentAt?: T;
   respondedAt?: T;
   respondedBy?: T;
+  respondedByContact?: T;
   responseNote?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2691,6 +2719,10 @@ export interface ContentItemsSelect<T extends boolean = true> {
   publishAt?: T;
   status?: T;
   owner?: T;
+  approvalSentAt?: T;
+  respondedAt?: T;
+  respondedByContact?: T;
+  responseNote?: T;
   updatedAt?: T;
   createdAt?: T;
 }
