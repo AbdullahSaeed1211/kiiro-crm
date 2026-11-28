@@ -9,17 +9,20 @@ interface FakeOptions {
   readonly failOn?: string
 }
 
-/** In-memory D1 answering the three query shapes the backup sends: sqlite_master, paged SELECT *. */
+/** In-memory D1 answering the query shapes the backup sends: sqlite_master, and SELECT paged by rowid. */
 function fakeD1({ tables, failOn }: FakeOptions, queries: string[]): D1Database {
   const names = [...Object.keys(tables), '_cf_KV', 'workspace_search_idx']
   const run = (sql: string): unknown[] => {
     queries.push(sql)
     if (sql.includes('sqlite_master')) return names.map((name) => ({ name, sql: `CREATE TABLE "${name}" (id)` }))
-    const match = /FROM "([^"]+)" ORDER BY rowid LIMIT (\d+) OFFSET (\d+)/u.exec(sql)
+    const match = /FROM "([^"]+)" WHERE rowid > (-?\d+) ORDER BY rowid LIMIT (\d+)/u.exec(sql)
     if (match === null) throw new Error(`unexpected query: ${sql}`)
-    const [, table = '', limit = '0', offset = '0'] = match
+    const [, table = '', after = '0', limit = '0'] = match
     if (table === failOn) throw new Error('boom')
-    return (tables[table] ?? []).slice(Number(offset), Number(offset) + Number(limit))
+    return (tables[table] ?? [])
+      .map((row, index) => ({ __rowid: index + 1, ...row }))
+      .filter((row) => row.__rowid > Number(after))
+      .slice(0, Number(limit))
   }
   const prepare = (sql: string) => ({ sql, all: () => Promise.resolve({ results: run(sql) }) })
   const batch = (statements: { sql: string }[]) =>
@@ -97,6 +100,25 @@ describe('runDailyBackup', () => {
     const result = await runDailyBackup({ D1: fakeD1({ tables, failOn: 'files' }, []), R2: r2.bucket }, NOW)
     expect(result).toMatchObject({ status: 'failed' })
     expect(r2.objects.has(`${TODAY}manifest.json`)).toBe(false)
+  })
+})
+
+describe('backup paging', () => {
+  it('copies every row of a table longer than one page, each read once', async () => {
+    const r2 = fakeR2()
+    const queries: string[] = []
+    const long = { events: Array.from({ length: 1203 }, (_, index) => ({ id: index + 1 })) }
+    expect(await runDailyBackup({ D1: fakeD1({ tables: long }, queries), R2: r2.bucket }, NOW)).toEqual({
+      status: 'done',
+      tables: 1,
+      rows: 1203,
+    })
+    const ids = (r2.objects.get(`${TODAY}data.ndjson`) ?? '')
+      .trim()
+      .split('\n')
+      .map((line) => (JSON.parse(line) as { row: { id: number } }).row.id)
+    expect(ids).toEqual(long.events.map((row) => row.id))
+    expect(queries.filter((sql) => sql.includes('"events"'))).toHaveLength(3)
   })
 })
 

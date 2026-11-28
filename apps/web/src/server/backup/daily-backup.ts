@@ -56,19 +56,42 @@ async function listTables(db: D1Database): Promise<TableRow[]> {
   return results.filter((table) => !SKIPPED_TABLE.test(table.name))
 }
 
-const pageSql = (table: string, offset: number): string =>
-  `SELECT * FROM ${quote(table)} ORDER BY rowid LIMIT ${String(PAGE_ROWS)} OFFSET ${String(offset)}`
+const ROW_KEY = '__rowid'
+const FIRST_ROWID = Number.MIN_SAFE_INTEGER
+
+// Keyset paging: `OFFSET` makes D1 read and discard every earlier row, so a table of n rows would cost about n²/1000 reads.
+const pageSql = (table: string, after: number): string =>
+  `SELECT rowid AS ${ROW_KEY}, * FROM ${quote(table)} WHERE rowid > ${String(after)} ORDER BY rowid LIMIT ${String(PAGE_ROWS)}`
+
+interface Page {
+  readonly lines: string[]
+  readonly last: number | undefined
+}
+
+/** Turns one page into NDJSON lines; `last` is the rowid to continue after. */
+function readPage(table: string, rows: readonly Record<string, unknown>[]): Page {
+  const lines: string[] = []
+  let last: number | undefined
+  for (const row of rows) {
+    const { [ROW_KEY]: rowid, ...data } = row
+    if (typeof rowid === 'number') last = rowid
+    lines.push(lineFor(table, data))
+  }
+  return { lines, last }
+}
 
 const lineFor = (table: string, row: Record<string, unknown>): string =>
   `${JSON.stringify({ table, row: JSON.parse(encodeRow(row)) as unknown })}\n`
 
 /** Reads the rest of a table that filled its first page, one page per query. */
-async function remainingPages(db: D1Database, table: string): Promise<string[]> {
+async function remainingPages(db: D1Database, table: string, firstLast: number): Promise<string[]> {
   const lines: string[] = []
-  for (let offset = PAGE_ROWS; ; offset += PAGE_ROWS) {
-    const { results } = await db.prepare(pageSql(table, offset)).all()
-    for (const row of results) lines.push(lineFor(table, row))
-    if (results.length < PAGE_ROWS) return lines
+  for (let after = firstLast; ;) {
+    const { results } = await db.prepare(pageSql(table, after)).all()
+    const page = readPage(table, results)
+    lines.push(...page.lines)
+    if (results.length < PAGE_ROWS || page.last === undefined) return lines
+    after = page.last
   }
 }
 
@@ -80,15 +103,16 @@ async function exportAll(
   db: D1Database,
   tables: readonly string[],
 ): Promise<{ lines: string[]; counts: Record<string, number> }> {
-  const first = await db.batch(tables.map((table) => db.prepare(pageSql(table, 0))))
+  const first = await db.batch(tables.map((table) => db.prepare(pageSql(table, FIRST_ROWID))))
   const lines: string[] = []
   const counts: Record<string, number> = {}
   for (const [index, table] of tables.entries()) {
-    const rows = first[index]?.results ?? []
-    const own = rows.map((row) => lineFor(table, row as Record<string, unknown>))
-    if (rows.length === PAGE_ROWS) {
+    const rows = (first[index]?.results ?? []) as Record<string, unknown>[]
+    const page = readPage(table, rows)
+    const own = page.lines
+    if (rows.length === PAGE_ROWS && page.last !== undefined) {
       try {
-        own.push(...(await remainingPages(db, table)))
+        own.push(...(await remainingPages(db, table, page.last)))
       } catch (error) {
         throw new Error(`table ${table}: ${shortMessage(error)}`)
       }

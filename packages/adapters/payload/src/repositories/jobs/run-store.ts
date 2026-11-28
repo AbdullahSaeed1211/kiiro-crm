@@ -37,7 +37,14 @@ async function finishRun(payload: Payload, at: { job: string; start: number; end
 async function claimJob(payload: Payload, job: string, window: string): Promise<boolean> {
   const windowStart = Number(window.slice(window.lastIndexOf(':') + 1))
   const where: Where = { and: [{ job: { equals: job } }, { windowStart: { equals: windowStart } }] }
-  const found = await payload.find({ collection: COLLECTIONS.jobRuns, where, limit: 1, depth: 0, overrideAccess: true })
+  const found = await payload.find({
+    collection: COLLECTIONS.jobRuns,
+    where,
+    limit: 1,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
   if (found.docs.length > 0) return false
   try {
     await payload.create({
@@ -52,6 +59,7 @@ async function claimJob(payload: Payload, job: string, window: string): Promise<
         collection: COLLECTIONS.jobRuns,
         where,
         limit: 1,
+        pagination: false,
         depth: 0,
         overrideAccess: true,
       })
@@ -72,6 +80,7 @@ async function latestRun(payload: Payload, job: string, status?: string) {
         : { and: [{ job: { equals: job } }, { status: { equals: status } }] },
     sort: '-windowStart',
     limit: 1,
+    pagination: false,
     depth: 0,
     overrideAccess: true,
   })

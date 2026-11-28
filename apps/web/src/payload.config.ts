@@ -98,9 +98,10 @@ export default buildConfig({
       graphics: { Logo: './components/payload/BlankLogo#BlankLogo' },
     },
   },
-  // Payload appends its own collections to this array, so it gets a copy.
-  collections: [...spikeCollections],
-  globals: [settingsGlobal],
+  // Payload appends its own collections to this array, so it gets a copy. Document locks belong to the admin editor,
+  // which the product never opens; without this every Payload update also reads and deletes lock rows.
+  collections: spikeCollections.map((collection) => ({ ...collection, lockDocuments: false as const })),
+  globals: [{ ...settingsGlobal, lockDocuments: false as const }],
   secret: process.env.PAYLOAD_SECRET,
   serverURL: env.APP_ORIGIN,
   // Reads that return many rows run in chunks, because D1 allows 100 bound variables per statement.

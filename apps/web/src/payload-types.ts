@@ -119,7 +119,6 @@ export interface Config {
     oauthClients: OauthClient;
     oauthGrants: OauthGrant;
     'payload-kv': PayloadKv;
-    'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
@@ -177,7 +176,6 @@ export interface Config {
     oauthClients: OauthClientsSelect<false> | OauthClientsSelect<true>;
     oauthGrants: OauthGrantsSelect<false> | OauthGrantsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
@@ -1754,225 +1752,6 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents".
- */
-export interface PayloadLockedDocument {
-  id: string;
-  document?:
-    | ({
-        relationTo: 'users';
-        value: string | User;
-      } | null)
-    | ({
-        relationTo: 'groups';
-        value: string | Group;
-      } | null)
-    | ({
-        relationTo: 'invitations';
-        value: string | Invitation;
-      } | null)
-    | ({
-        relationTo: 'organizations';
-        value: string | Organization;
-      } | null)
-    | ({
-        relationTo: 'contacts';
-        value: string | Contact;
-      } | null)
-    | ({
-        relationTo: 'leads';
-        value: string | Lead;
-      } | null)
-    | ({
-        relationTo: 'deals';
-        value: string | Deal;
-      } | null)
-    | ({
-        relationTo: 'projects';
-        value: string | Project;
-      } | null)
-    | ({
-        relationTo: 'tasks';
-        value: string | Task;
-      } | null)
-    | ({
-        relationTo: 'taskDayPlans';
-        value: string | TaskDayPlan;
-      } | null)
-    | ({
-        relationTo: 'currentFocus';
-        value: string | CurrentFocus;
-      } | null)
-    | ({
-        relationTo: 'presence';
-        value: string | Presence;
-      } | null)
-    | ({
-        relationTo: 'workflows';
-        value: string | Workflow;
-      } | null)
-    | ({
-        relationTo: 'fieldDefinitions';
-        value: string | FieldDefinition;
-      } | null)
-    | ({
-        relationTo: 'savedViews';
-        value: string | SavedView;
-      } | null)
-    | ({
-        relationTo: 'layouts';
-        value: string | Layout;
-      } | null)
-    | ({
-        relationTo: 'sources';
-        value: string | Source;
-      } | null)
-    | ({
-        relationTo: 'lostReasons';
-        value: string | LostReason;
-      } | null)
-    | ({
-        relationTo: 'notificationPrefs';
-        value: string | NotificationPref;
-      } | null)
-    | ({
-        relationTo: 'intakeForms';
-        value: string | IntakeForm;
-      } | null)
-    | ({
-        relationTo: 'intakeSubmissions';
-        value: string | IntakeSubmission;
-      } | null)
-    | ({
-        relationTo: 'activity';
-        value: string | Activity;
-      } | null)
-    | ({
-        relationTo: 'stageTransitions';
-        value: string | StageTransition;
-      } | null)
-    | ({
-        relationTo: 'comments';
-        value: string | Comment;
-      } | null)
-    | ({
-        relationTo: 'attachments';
-        value: string | Attachment;
-      } | null)
-    | ({
-        relationTo: 'notifications';
-        value: string | Notification;
-      } | null)
-    | ({
-        relationTo: 'emailMessages';
-        value: string | EmailMessage;
-      } | null)
-    | ({
-        relationTo: 'jobRuns';
-        value: string | JobRun;
-      } | null)
-    | ({
-        relationTo: 'ruleRuns';
-        value: string | RuleRun;
-      } | null)
-    | ({
-        relationTo: 'timeEntries';
-        value: string | TimeEntry;
-      } | null)
-    | ({
-        relationTo: 'attendance';
-        value: string | Attendance;
-      } | null)
-    | ({
-        relationTo: 'webhookDeliveries';
-        value: string | WebhookDelivery;
-      } | null)
-    | ({
-        relationTo: 'demoManifests';
-        value: string | DemoManifest;
-      } | null)
-    | ({
-        relationTo: 'auditEvents';
-        value: string | AuditEvent;
-      } | null)
-    | ({
-        relationTo: 'billingDocuments';
-        value: string | BillingDocument;
-      } | null)
-    | ({
-        relationTo: 'portalLinks';
-        value: string | PortalLink;
-      } | null)
-    | ({
-        relationTo: 'campaignQueue';
-        value: string | CampaignQueue;
-      } | null)
-    | ({
-        relationTo: 'callLogs';
-        value: string | CallLog;
-      } | null)
-    | ({
-        relationTo: 'deliverables';
-        value: string | Deliverable;
-      } | null)
-    | ({
-        relationTo: 'contentItems';
-        value: string | ContentItem;
-      } | null)
-    | ({
-        relationTo: 'scheduleItems';
-        value: string | ScheduleItem;
-      } | null)
-    | ({
-        relationTo: 'voiceSettings';
-        value: string | VoiceSetting;
-      } | null)
-    | ({
-        relationTo: 'voiceNumbers';
-        value: string | VoiceNumber;
-      } | null)
-    | ({
-        relationTo: 'voiceCalls';
-        value: string | VoiceCall;
-      } | null)
-    | ({
-        relationTo: 'voiceCallLegs';
-        value: string | VoiceCallLeg;
-      } | null)
-    | ({
-        relationTo: 'voiceDevices';
-        value: string | VoiceDevice;
-      } | null)
-    | ({
-        relationTo: 'voiceEvents';
-        value: string | VoiceEvent;
-      } | null)
-    | ({
-        relationTo: 'voiceOperations';
-        value: string | VoiceOperation;
-      } | null)
-    | ({
-        relationTo: 'guides';
-        value: string | Guide;
-      } | null)
-    | ({
-        relationTo: 'oauthClients';
-        value: string | OauthClient;
-      } | null)
-    | ({
-        relationTo: 'oauthGrants';
-        value: string | OauthGrant;
-      } | null);
-  globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: string | User;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
@@ -2899,17 +2678,6 @@ export interface OauthGrantsSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents_select".
- */
-export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T;
-  globalSlug?: T;
-  user?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
