@@ -31,6 +31,20 @@ test -f apps/web/.open-next/worker.js && test -d apps/web/.open-next/assets
 OPS_ALLOW_LIVE=1 pnpm tenants:deploy --tag vX.Y.Z --execute
 ```
 
+When the operator shell has no `INTERNAL_SECRET_<SLUG>` (the loop's preflight refuses to run), the same release can be done step by step for one tenant. Do not skip the first and third steps:
+
+```sh
+KIIRO_TENANTS_DIR=.tenants pnpm gen:wrangler                  # regenerate apps/web/wrangler.jsonc; revert it afterwards
+pnpm --filter web exec opennextjs-cloudflare build
+pnpm --filter web exec wrangler d1 time-travel info <database> --env <slug>   # note the bookmark
+# only if the release has migrations: PAYLOAD_REMOTE_BINDINGS=1 is required, or migrate runs against a local simulation
+PAYLOAD_REMOTE_BINDINGS=1 CLOUDFLARE_ENV=<slug> pnpm --filter web exec payload migrate
+pnpm --filter web exec opennextjs-cloudflare deploy --env=<slug> --var APP_VERSION:vX.Y.Z
+curl -s https://<host>/api/v1/health                          # must report the new version
+```
+
+Without `--var APP_VERSION` the health endpoint reports `dev`. Code rollback is `wrangler rollback --name ops-<slug>`; data rollback is D1 time travel to the bookmark.
+
 For each tenant, the loop runs:
 
 ```text
