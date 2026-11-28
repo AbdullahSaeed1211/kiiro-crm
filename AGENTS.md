@@ -112,7 +112,7 @@ A lead that delegates a refactor diffs the result against `HEAD` for removed che
 
 ## References and licences
 
-Reference products are cloned in `../references/`; `../references/README.md` lists their licences. MIT and Apache-2.0 code (Payload, `twenty/packages/twenty-ui`, Corteza, Agentic Inbox) may be copied with its licence notice kept, following `third_party/agentic-inbox/`. Plane, Twenty's application code, Frappe CRM, Huly and Odoo are behavior references only: re-implement, do not copy: their licences are stricter than this repository's MIT licence ([ADR-0003](docs/adr/0003-licence.md)), so copying would not be compatible.
+Reference products are cloned in `../references/`; `../references/README.md` lists their licences. MIT and Apache-2.0 code (Payload, `twenty/packages/twenty-ui`, Corteza, Agentic Inbox) may be copied with its licence notice kept, following `third_party/agentic-inbox/`. Plane, Twenty's application code, Frappe CRM, Huly and Odoo are behavior references only: re-implement them, because their licences are stricter than this repository's MIT licence ([ADR-0003](docs/adr/0003-licence.md)) and copying would not be compatible.
 
 ## Documentation
 
