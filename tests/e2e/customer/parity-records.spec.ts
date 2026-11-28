@@ -6,7 +6,7 @@ test.describe.configure({ mode: 'serial' })
 
 /** Lists render a desktop table and a phone card list; this keeps only the one on screen. */
 const ON_SCREEN = 'visible=true'
-const COURT_KINGS_DEAL = 'Booking app for Summit Courts'
+const SUMMIT_COURTS_DEAL = 'Booking app for Summit Courts'
 
 let cookies: Cookie[] = []
 test.beforeAll(async ({ browser }) => {
@@ -77,7 +77,7 @@ test('a note shows in the activity list with who wrote it, and a task from the l
 async function followAndComeBack(page: Page, dealUrl: string): Promise<void> {
   await page.getByRole('link', { name: 'Summit Courts', exact: true }).first().click()
   await expect(page).toHaveURL(/\/organizations\//)
-  await page.getByRole('link', { name: COURT_KINGS_DEAL }).locator(ON_SCREEN).first().click()
+  await page.getByRole('link', { name: SUMMIT_COURTS_DEAL }).locator(ON_SCREEN).first().click()
   await expect(page).toHaveURL(dealUrl)
   await page.getByRole('link', { name: 'Tyrone Davis' }).first().click()
   await expect(page).toHaveURL(/\/contacts\//)
@@ -88,8 +88,8 @@ async function followAndComeBack(page: Page, dealUrl: string): Promise<void> {
 test('a deal links to its organization and contact, and expected close saves', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('/deals', { waitUntil: 'networkidle' })
-  await page.getByRole('link', { name: COURT_KINGS_DEAL }).locator(ON_SCREEN).first().click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(COURT_KINGS_DEAL)
+  await page.getByRole('link', { name: SUMMIT_COURTS_DEAL }).locator(ON_SCREEN).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(SUMMIT_COURTS_DEAL)
   const dealUrl = page.url()
 
   await page.getByLabel('Expected close').fill('2027-03-15')

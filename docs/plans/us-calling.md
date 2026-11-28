@@ -2,7 +2,7 @@
 
 **Status: implemented and locally verified in simulation; live carrier calls are unverified.** The scope is browser calling with US numbers, inbound routing, administrator number assignment, call history and private recordings. SMS, native mobile applications and customer usage billing are outside this change.
 
-Deployed to `https://crm.example.com` as `v0.11.12` on 2026-11-17 UTC, with calling disabled pending provider activation. Worker version: `dfef6440-b4bd-4abb-a136-2e3b337269f1`; application code: `965e0c70`. Production health reports migration `20261118_100000_voice_recovery`. Login and R2 probes pass; the email probe was accepted, which does not prove inbox delivery. The Cloudflare compatibility date is 2026-11-17. No production database reset was performed.
+Deployed to the first production tenant as `v0.11.12` on 2026-11-17 UTC, with calling disabled pending provider activation. Worker version: `dfef6440-b4bd-4abb-a136-2e3b337269f1`; application code: `965e0c70`. Production health reports migration `20261118_100000_voice_recovery`. Login and R2 probes pass; the email probe was accepted, which does not prove inbox delivery. The Cloudflare compatibility date is 2026-11-17. No production database reset was performed.
 
 ## Acceptance contract
 

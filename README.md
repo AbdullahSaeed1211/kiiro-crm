@@ -10,9 +10,11 @@ One codebase. One isolated Worker, database and file store per customer.
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%C2%B7%20D1%20%C2%B7%20R2-f38020?logo=cloudflare&logoColor=white)
 ![Payload](https://img.shields.io/badge/Payload-3.89-1c1c1c)
-![License](https://img.shields.io/badge/license-proprietary-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
+
+**Contents:** [Overview](#overview) · [Screenshots](#screenshots) · [What it does](#what-it-does) · [AI agents](#ai-agents) · [Architecture](#architecture) · [Getting started](#getting-started) · [Quality gates](#quality-gates) · [Releasing](#releasing) · [Documentation](#documentation) · [Contributing](#contributing) · [Licence](#licence)
 
 ---
 
@@ -67,6 +69,7 @@ Taken from the demo workspace, where every name, company and number is fictional
 | **Reporting**       | Figures with owner breakdowns, and pipeline charts: open pipeline, revenue won per month, win rate, deals and leads by stage, lead sources.                                                                                                                                                                |
 | **Data**            | CSV import of organizations, contacts, leads and deals with a dry-run check and per-row report, CSV export of organizations, contacts, leads and deals, and an archive with restore.                                                                                                                       |
 | **Access**          | Owner, manager and staff roles with record-level scope, groups, invitations, and an audit trail of activity.                                                                                                                                                                                               |
+| **AI agents**       | Agent members with tokens, an atomic work queue with leases, versioned procedures, one-call completion, and built-in OAuth for MCP clients (see [AI agents](#ai-agents)).                                                                                                                                  |
 
 ## Daily work
 
@@ -98,6 +101,17 @@ The next acceptance pass focuses on daily agency work. These are verification an
 4. Configure actual working hours and shift timezones before adding automatic late/absent labels or missed-checkout reminders. Unix timestamps define storage, not an employee's shift.
 
 Attendance is available at `/attendance`. Automatic shift-based attendance rules remain undefined; [spec §10.2](docs/spec.md#102-work-opsmodule-work) owns the attendance contract. The broader engineering work is tracked in the [roadmap](docs/roadmap.md) and [backlogs](docs/backlog/).
+
+## AI agents
+
+Agents are team members. An owner creates an agent member and mints a token (optionally read-only); the agent then claims tasks from a queue with an atomic lease, receives the team's matching written procedures with each claim, completes work with a note and logged time in one call, and hands anything it cannot finish back with a reason. Every step is recorded in the activity feed, so webhooks and reports see agent work like anyone else's.
+
+- **Work queue and leases:** `GET /api/v1/tasks/queue`, then claim, heartbeat, release and complete; twenty parallel claims on one task produce exactly one winner.
+- **Guides:** versioned Markdown procedures that match a task by record type, project, group and keywords, and that agents can edit as drafts.
+- **OAuth 2.1 built in:** each deployment is its own authorization server (discovery, dynamic client registration, PKCE, rotating refresh tokens), so MCP clients connect with a normal sign-in and act with the signed-in person's role.
+- **Safe by default:** agents are staff-role members, pool tasks are visible to agents only, read-only tokens cannot write, and revocation applies within 15 seconds.
+
+See [`docs/guides/agents.md`](docs/guides/agents.md). The companion gateway [ops-mcp](https://github.com/AbdullahSaeed1211/ops-mcp) exposes these operations as MCP tools for Claude, Codex and other clients.
 
 ## Architecture
 
@@ -212,6 +226,7 @@ Pushing a `v*` tag also starts the GitHub Deploy workflow, which checks out the 
 | Read                                                                                                                                                   | For                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [`docs/guides/owner-guide.md`](docs/guides/owner-guide.md)                                                                                             | setting up and running a workspace as its owner                         |
+| [`docs/guides/agents.md`](docs/guides/agents.md)                                                                                                       | connecting AI agents: queue, leases, guides, OAuth and safety           |
 | [`docs/guides/staff-quickstart.md`](docs/guides/staff-quickstart.md)                                                                                   | working leads, clients and tasks day to day                             |
 | [`docs/spec.md`](docs/spec.md)                                                                                                                         | authoritative product behavior                                          |
 | [`docs/architecture.md`](docs/architecture.md)                                                                                                         | the short map and the conventions every change keeps                    |
@@ -228,6 +243,8 @@ Pushing a `v*` tag also starts the GitHub Deploy workflow, which checks out the 
 
 ## Contributing
 
-Use Conventional Commits (`feat(crm): …`, `fix(web): …`). A commit that changes behavior lists what it was verified with under `Verified:`. Findings go in `docs/backlog/`; decisions in `docs/adr/`. Documentation describes current behavior only; link to the owning document instead of repeating it.
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the checks every change passes, and conventions: Conventional Commits, a `Verified:` line for behaviour changes, findings in `docs/backlog/` and decisions in `docs/adr/`. Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
-This is a proprietary codebase (`UNLICENSED`). Third-party code keeps its licence notice under [`third_party/`](third_party/).
+## Licence
+
+[MIT](LICENSE), copyright 2026 Abdullah Saeed ([ADR-0003](docs/adr/0003-licence.md)). The licence covers the code; hosting, support and data handling for a customer are agreed separately. Third-party code keeps its licence notice under [`third_party/`](third_party/).

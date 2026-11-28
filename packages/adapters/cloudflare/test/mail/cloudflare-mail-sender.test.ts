@@ -77,7 +77,7 @@ describe('CloudflareMailSender', () => {
 
   it('rejects malformed sender addresses before calling the binding', async () => {
     const { sender, calls } = senderWith(() => Promise.resolve({ messageId: 'unexpected' }))
-    const result = await sender.send({ ...MESSAGE, from: 'Acme Media <not-an-email>' })
+    const result = await sender.send({ ...MESSAGE, from: 'Example Agency <not-an-email>' })
     expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } })
     expect(calls).toHaveLength(0)
   })

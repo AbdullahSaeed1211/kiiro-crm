@@ -17,7 +17,7 @@ it('maps Payload reset email sender through the strict binding and supplies usef
   const adapter = payloadEmailAdapter({
     sender,
     fromAddress: 'no-reply@notify.example.test',
-    fromName: 'Acme Media',
+    fromName: 'Example Agency',
   })()
 
   await adapter.sendEmail({
@@ -26,7 +26,7 @@ it('maps Payload reset email sender through the strict binding and supplies usef
     html: '<p><a href="https://crm.example.test/reset-password?token=local-token">Reset your password</a></p><p>Copy: https://crm.example.test/reset-password?token=local-token</p>',
   })
 
-  expect(calls[0]?.from).toEqual({ email: 'no-reply@notify.example.test', name: 'Acme Media' })
+  expect(calls[0]?.from).toEqual({ email: 'no-reply@notify.example.test', name: 'Example Agency' })
   expect(calls[0]?.to).toEqual(['owner@example.test'])
   expect(calls[0]?.text).toContain('https://crm.example.test/reset-password?token=local-token')
 })
@@ -45,7 +45,7 @@ it('throws a sanitized typed delivery error with a provider code for operational
         }),
     },
     fromAddress: 'no-reply@notify.example.test',
-    fromName: 'Acme Media',
+    fromName: 'Example Agency',
   })()
 
   await expect(adapter.sendEmail({ to: 'owner@example.test', subject: 'Reset', html: 'reset' })).rejects.toMatchObject({

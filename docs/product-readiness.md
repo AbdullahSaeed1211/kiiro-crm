@@ -21,7 +21,7 @@ An honest account of what a buyer of a white-label licence gets today, and what 
 
 Ordered by how directly each one stops a buyer. Each has an owner document; none is solved by this page.
 
-1. **Licence.** The README badge says proprietary, and the code-licence decision is open ([spec D-30, Q-001](spec.md); ADR-0003 is reserved). A buyer needs written terms before money moves.
+1. **Licence.** The code is MIT-licensed ([ADR-0003](adr/0003-licence.md)). A buyer still needs written terms for hosting, support and data handling before money moves; the licence covers the code only.
 2. **Provisioning is an operator task.** A new customer needs `pnpm tenant:new`, a provision run and a Cloudflare account with Workers Paid. Self-serve signup is designed, not built ([design](design/self-serve-saas.md), roadmap wave 7).
 3. **Only one live tenant.** The pilot-week criteria (spec §20.6) are not measured, so there is no evidence of daily use by a second business ([roadmap](roadmap.md) wave 4).
 4. **Client portal: built.** Clients see their quotes, invoices and project progress through a private link and accept quotes ([design](design/quotes-invoices-portal-rules-audit.md#client-portal)). Payments through a processor wait for a tenant account.

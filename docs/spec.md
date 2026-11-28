@@ -159,7 +159,7 @@ runtime white-label; lead intake from existing websites; inbound + outbound emai
 | D-27 | Roles | `owner`, `manager`, `staff` (§9.10) |
 | D-28 | Stage categories | `backlog \| open \| active \| waiting \| done_success \| done_failure \| cancelled` |
 | D-29 | Board ordering | Fractional-index `rank` strings from `@ops/kernel` (no dependency), ordered by `(rank, id)`; moves write only the moved record; rebalancing is a separate conditional operation (§8) |
-| D-30 | Our code's license | **Open (Q-001, non-blocking)**: `UNLICENSED` (proprietary) until ADR-0003 |
+| D-30 | Our code's license | **MIT** ([ADR-0003](adr/0003-licence.md)) |
 | D-31 | Package manager / runtime | pnpm 10.34.5 (`packageManager: "pnpm@10.34.5"`), Node 22 LTS |
 | D-32 | Monorepo tooling | pnpm workspaces only. **No Turborepo/Nx** |
 | D-33 | Stalled threshold | 14 days without a stage change |
@@ -410,7 +410,7 @@ packages:
 Root `package.json`:
 ```json
 {
-  "name": "ops-platform", "private": true, "license": "UNLICENSED", "type": "module",
+  "name": "ops-platform", "private": true, "license": "MIT", "type": "module",
   "packageManager": "pnpm@10.34.5", "engines": { "node": ">=22 <23" },
   "scripts": {
     "dev": "pnpm --filter web dev",

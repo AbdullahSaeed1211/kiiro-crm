@@ -8,8 +8,6 @@ The accepted [ADR-0002](../adr/0002-tenancy.md) describes one Worker, D1 databas
 
 Two process-local caches rely on that boundary: `apps/web/src/server/queries/nav-counts.ts` keys workflows only by record type and says each Worker serves one tenant (lines 12-24); `apps/web/src/server/queries/pipeline-insights.ts` keys summaries by actor ID (lines 37-52). A shared backend must validate the host before auth or cache lookup and include tenant ID in cache keys.
 
-a reference product demonstrates a related split. Its Vue client passes `window.location.hostname` to one SDK instance (`reference-ui/src/plugins/reference.js`, lines 17-58). Its Laravel frontend validates the request host through a tenant API and partitions validation and HTML caches by host and tenant ID (`frontend-server-ordering/app/Http/Controllers/HandleWebRequestController.php`, lines 58-84, 174-198, 268-281). This supports host bootstrap and cache partitioning; it does not establish that a reference product has one shared data backend.
-
 ## Proposed shape
 
 For a small tenant set, keep tenant data separate and generate an explicit binding registry at deploy time. Each entry maps an exact verified hostname to a tenant ID and its statically declared D1 and R2 bindings. Construct Payload configuration with those bindings; cache reusable Payload clients by tenant ID with a fixed size limit. Do not mutate process-wide Payload configuration between requests. If Payload/OpenNext cannot safely host multiple configurations concurrently, retain per-tenant backend Workers until that gate passes.
