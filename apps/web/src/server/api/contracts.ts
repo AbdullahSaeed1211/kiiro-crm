@@ -51,7 +51,8 @@ const API_CONTRACTS = {
   'tasks.create': {
     method: 'POST',
     path: '/api/v1/tasks',
-    summary: 'Create a task in the default task workflow.',
+    summary:
+      'Create a task in the default task workflow. With requestKey, a repeat returns the first task with duplicate: true and status 200.',
     body: createTaskSchema,
     success: 201,
   },

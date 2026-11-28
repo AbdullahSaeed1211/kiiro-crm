@@ -3,6 +3,7 @@ import * as migration_20261117_150000_voice from './20261117_150000_voice';
 import * as migration_20261118_090000_voice_activity from './20261118_090000_voice_activity';
 import * as migration_20261118_100000_voice_recovery from './20261118_100000_voice_recovery';
 import * as migration_20261128_130000_oauth from './20261128_130000_oauth';
+import * as migration_20261129_090000_task_request_key from './20261129_090000_task_request_key';
 import * as migration_20260913_192616_m2_crm from './20260913_192616_m2_crm';
 import * as migration_20260914_101142_m3_completion from './20260914_101142_m3_completion';
 import * as migration_20260914_160000_brand_assets from './20260914_160000_brand_assets';
@@ -208,4 +209,5 @@ export const migrations = [
   { up: migration_20261128_110000_guides.up, down: migration_20261128_110000_guides.down, name: '20261128_110000_guides' },
   { up: migration_20261128_120000_agent_members.up, down: migration_20261128_120000_agent_members.down, name: '20261128_120000_agent_members' },
   { up: migration_20261128_130000_oauth.up, down: migration_20261128_130000_oauth.down, name: '20261128_130000_oauth' },
+  { up: migration_20261129_090000_task_request_key.up, down: migration_20261129_090000_task_request_key.down, name: '20261129_090000_task_request_key' },
 ];

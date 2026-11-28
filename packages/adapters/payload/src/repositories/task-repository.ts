@@ -8,9 +8,10 @@ import { toStageRecord, toTaskRecord } from './task-mapping'
 import { workArchiveAccess } from './work-archive'
 import { createUnitOfWork } from '../uow/unit-of-work'
 import { agencyWorkMethods } from './agency-work'
+import { createOrLoseRace, findTaskDocByKey } from './task-request-key'
 import { taskDayPlanMethods } from './task-day-plan-repository'
 import { currentFocusMethods } from './current-focus-repository'
-import { projectData, taskData, projectPatchData, taskPatchData } from './task-write-data'
+import { projectData, projectPatchData, taskPatchData } from './task-write-data'
 import { activityData, transitionData } from './stage-codecs'
 import { addTaskActivities } from './task-claim-history'
 import { queueMethods } from './task-queue-store'
@@ -135,14 +136,19 @@ function listTasksMethods(req: PayloadRequest): Pick<Repository, 'listTasks' | '
 
 function taskWriteMethods(
   req: PayloadRequest,
-): Pick<Repository, 'getTask' | 'createTask' | 'updateTask' | 'saveDates' | 'deleteTask'> {
+): Pick<Repository, 'getTask' | 'createTask' | 'findTaskByRequestKey' | 'updateTask' | 'saveDates' | 'deleteTask'> {
   return {
     getTask: async (id) => {
       const [doc] = await findAsUser(req, { collection: COLLECTIONS.tasks, where: byId(id), limit: 1 })
       return doc === undefined ? undefined : mapTask(req, doc)
     },
+    findTaskByRequestKey: async (requestKey) => {
+      const doc = await findTaskDocByKey(req, requestKey)
+      return doc === undefined ? undefined : mapTask(req, doc)
+    },
     createTask: async (draft) => {
-      const doc = await createAsSystem(req, COLLECTIONS.tasks, taskData(draft))
+      const doc = await createOrLoseRace(req, draft)
+      if (doc === undefined) return err(domainError('CONFLICT', 'A task with this request key already exists'))
       const mapped = await mapTask(req, doc)
       if (mapped === undefined) return err(domainError('INTERNAL', 'Created task has an invalid workflow stage'))
       return ok(mapped)

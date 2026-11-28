@@ -28,8 +28,8 @@ describe('archiveRecord', () => {
 
   it('brings an archived record back for a manager and refuses staff', async () => {
     const { repo, lead } = ownedLead()
-    await archiveRecord(makeDeps(repo, 'manager'), { type: 'lead', id: lead.id })
-    const updatedAt = lead.updatedAt
+    const archived = await archiveRecord(makeDeps(repo, 'manager'), { type: 'lead', id: lead.id })
+    const updatedAt = archived.ok ? archived.value.updatedAt : -1
     const staff = await restoreRecord(makeDeps(repo, 'staff'), {
       type: 'lead',
       id: lead.id,
@@ -43,6 +43,14 @@ describe('archiveRecord', () => {
       expectedUpdatedAt: updatedAt,
     })
     expect(manager.ok).toBe(true)
+    expect(repo.records.lead.has(lead.id)).toBe(true)
+  })
+
+  it('restores without a version and returns the new one', async () => {
+    const { repo, lead } = ownedLead()
+    await archiveRecord(makeDeps(repo, 'manager'), { type: 'lead', id: lead.id })
+    const restored = await restoreRecord(makeDeps(repo, 'manager'), { type: 'lead', id: lead.id })
+    expect(restored.ok ? restored.value.updatedAt : undefined).toBe(lead.updatedAt + 2)
     expect(repo.records.lead.has(lead.id)).toBe(true)
   })
 })

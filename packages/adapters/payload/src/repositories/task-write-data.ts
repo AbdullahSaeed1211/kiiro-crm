@@ -110,6 +110,7 @@ export function taskData(draft: TaskDraft): Record<string, unknown> {
     ...taskScheduleData(draft),
     ...(draft.monthlyOrigin === undefined ? {} : { customData: { monthlyOrigin: draft.monthlyOrigin } }),
     ...(draft.monthlyOccurrenceKey === undefined ? {} : { monthlyOccurrenceKey: draft.monthlyOccurrenceKey }),
+    ...(draft.requestKey === undefined ? {} : { requestKey: draft.requestKey }),
   }
 }
 

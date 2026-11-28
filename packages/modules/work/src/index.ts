@@ -23,6 +23,7 @@ export type {
   WorkResult,
 } from './ports/work'
 export { archiveWork, restoreWork } from './commands/archive'
+export { createTaskOnce } from './commands/task-once'
 export {
   createProject,
   updateProject,

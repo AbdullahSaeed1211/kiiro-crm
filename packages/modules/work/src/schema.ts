@@ -109,6 +109,7 @@ export const createTaskSchema = z
     startAt: date.optional(),
     dueAt: date.optional(),
     ownerOnly: z.boolean().optional(),
+    requestKey: z.string().trim().min(1).max(128).optional(),
   })
   .refine(startNotAfterDue, { message: 'The start date must not be after the due date.', path: ['startAt'] })
   .refine(

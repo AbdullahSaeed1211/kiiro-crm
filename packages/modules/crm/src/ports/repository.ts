@@ -63,12 +63,12 @@ export interface CrmRepository extends StageStore {
     patch: Partial<CrmDrafts[T]>,
     expectedUpdatedAt: number,
   ): Promise<CrmRecords[T] | undefined>
-  /** Hides the record from every list and search while it still has `expectedUpdatedAt`; false when it changed meanwhile. */
-  archive(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean>
+  /** Hides the record from every list and search while it still has `expectedUpdatedAt`; returns the new version, or `undefined` when it changed meanwhile. */
+  archive(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined>
   /** Archived records of one type, newest first; owners and managers only see any. */
   listArchived(type: CrmRecordType): Promise<readonly ArchivedRecord[]>
-  /** Brings an archived record back while it still has `expectedUpdatedAt`; false when it changed meanwhile. */
-  restore(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean>
+  /** Brings an archived record back while it still has `expectedUpdatedAt`; returns the new version, or `undefined` when it changed meanwhile. */
+  restore(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined>
   findContactByEmail(email: string): Promise<ContactRecord | undefined>
   loadDefaultWorkflow(recordType: 'lead' | 'deal'): Promise<Result<Workflow>>
   listLookups(kind: LookupKind): Promise<readonly LookupRecord[]>

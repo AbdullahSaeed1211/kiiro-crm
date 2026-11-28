@@ -94,6 +94,22 @@ export async function writeIfUnchanged(payload: Payload, write: VersionedWrite):
   return rows.length > 0
 }
 
+/** Sets or clears `deletedAt` while the row is at `expectedUpdatedAt`; returns the new version, or `undefined` on conflict. */
+export async function setDeletedAtIfUnchanged(
+  payload: Payload,
+  input: Readonly<{ collection: CollectionSlug; id: string; expectedUpdatedAt: number; value: string | null }>,
+): Promise<number | undefined> {
+  const version = Math.max(Date.now(), input.expectedUpdatedAt + 1)
+  const changed = await writeIfUnchanged(payload, {
+    collection: input.collection,
+    id: input.id,
+    expectedUpdatedAt: new Date(input.expectedUpdatedAt).toISOString(),
+    updatedAt: new Date(version).toISOString(),
+    data: { deletedAt: input.value },
+  })
+  return changed ? version : undefined
+}
+
 /**
  * Sets only the named columns of one row, with no read-modify-write. Payload's own update rewrites every column, so
  * two writers that touch different fields at once (opening a portal link while it is being revoked) can undo each other.

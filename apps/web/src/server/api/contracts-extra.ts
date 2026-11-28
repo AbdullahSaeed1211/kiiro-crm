@@ -12,7 +12,6 @@ const PAGING: readonly ApiQueryParam[] = [
 const expectedVersion = {
   type: 'object',
   properties: { expectedUpdatedAt: { type: 'integer', minimum: 0 } },
-  required: ['expectedUpdatedAt'],
   additionalProperties: false,
 } as const
 
@@ -21,14 +20,14 @@ const archived = (noun: string, singular: string) =>
     [`${noun}.archive`]: {
       method: 'DELETE',
       path: `/api/v1/${noun}/:id`,
-      summary: `Archive a ${singular}: it leaves every list and search and can be restored. Owners and managers only.`,
+      summary: `Archive a ${singular}: it leaves every list and search and can be restored. Returns type, id and the new updatedAt. Owners and managers only.`,
       query: [{ name: 'expectedUpdatedAt', description: 'Refuse if the record changed since this version.' }],
       success: 200,
     },
     [`${noun}.restore`]: {
       method: 'POST',
       path: `/api/v1/${noun}/:id/restore`,
-      summary: `Bring an archived ${singular} back. Owners and managers only.`,
+      summary: `Bring an archived ${singular} back; omit expectedUpdatedAt to restore its current archived version. Returns type, id and the new updatedAt. Owners and managers only.`,
       bodyJson: expectedVersion,
       success: 200,
     },

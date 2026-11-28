@@ -1,6 +1,6 @@
 import { COLLECTIONS, FIELDS } from '../contracts/names'
 import { resolveActor } from '../access/actor'
-import { APIError, type CollectionBeforeChangeHook, type NumberField } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type Field, type NumberField } from 'payload'
 import {
   ADMIN_GROUPS,
   customDataField,
@@ -277,6 +277,16 @@ const syncPriorityWeight: CollectionBeforeChangeHook = ({ data, originalDoc }) =
 }
 
 /** Task records (spec §10.2); board order is `(rank, id)` within a project stage (decision D-29). */
+// Write-once identity keys the product API never reads back.
+const systemKeyFields = (): Field[] =>
+  [{ name: 'monthlyOccurrenceKey' }, { name: 'requestKey', maxLength: 128 }].map((key) => ({
+    ...key,
+    type: 'text',
+    unique: true,
+    admin: { hidden: true },
+    access: { create: () => false, update: () => false, read: () => false },
+  }))
+
 export const tasksCollection = spikeCollection({
   trash: true,
   slug: COLLECTIONS.tasks,
@@ -287,13 +297,7 @@ export const tasksCollection = spikeCollection({
   },
   fields: [
     textField('title', { required: true, maxLength: TASK_TITLE_MAX }),
-    {
-      name: 'monthlyOccurrenceKey',
-      type: 'text',
-      unique: true,
-      admin: { hidden: true },
-      access: { create: () => false, update: () => false, read: () => false },
-    },
+    ...systemKeyFields(),
     { name: 'description', type: 'textarea', maxLength: PROJECT_DESCRIPTION_MAX },
     relationshipTo(FIELDS.project, COLLECTIONS.projects),
     ...recordReference({}, { type: 'relatedType', id: 'relatedId' }),

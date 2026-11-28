@@ -1,6 +1,6 @@
 import type { CrmRepository, CrmRecordType } from '@ops/module-crm'
 import type { PayloadRequest } from 'payload'
-import { writeIfUnchanged } from '../conditional-write'
+import { setDeletedAtIfUnchanged } from '../conditional-write'
 import { fieldOf, idOf, textOf, type Doc } from '../documents'
 import { findAsUser } from '../local-api'
 import { CRM_COLLECTIONS } from './record-codecs'
@@ -17,13 +17,7 @@ const timeOf = (doc: Doc, key: string): number => Date.parse(textOf(doc, key) ??
 export function archiveAccess(req: PayloadRequest): Pick<CrmRepository, 'archive' | 'listArchived' | 'restore'> {
   // Trashed documents cannot be read back, so both writes are guarded SQL updates instead of Payload updates.
   const setDeletedAt = (input: { type: CrmRecordType; id: string; expectedUpdatedAt: number; value: string | null }) =>
-    writeIfUnchanged(req.payload, {
-      collection: CRM_COLLECTIONS[input.type],
-      id: input.id,
-      expectedUpdatedAt: new Date(input.expectedUpdatedAt).toISOString(),
-      updatedAt: new Date(Math.max(Date.now(), input.expectedUpdatedAt + 1)).toISOString(),
-      data: { deletedAt: input.value },
-    })
+    setDeletedAtIfUnchanged(req.payload, { ...input, collection: CRM_COLLECTIONS[input.type] })
   return {
     archive: (type, id, expectedUpdatedAt) =>
       setDeletedAt({ type, id, expectedUpdatedAt, value: new Date().toISOString() }),

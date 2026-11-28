@@ -1,7 +1,7 @@
 import type { WorkRecordType, WorkRepository } from '@ops/module-work'
 import type { PayloadRequest } from 'payload'
 import { COLLECTIONS } from '../contracts/names'
-import { writeIfUnchanged } from './conditional-write'
+import { setDeletedAtIfUnchanged } from './conditional-write'
 import { fieldOf, idOf, textOf, type Doc } from './documents'
 import { findAsUser } from './local-api'
 
@@ -15,13 +15,7 @@ const timeOf = (doc: Doc, key: string): number => Date.parse(textOf(doc, key) ??
 export function workArchiveAccess(req: PayloadRequest): Pick<WorkRepository, 'archive' | 'listArchived' | 'restore'> {
   // Trashed documents cannot be read back, so both writes are guarded SQL updates instead of Payload updates.
   const setDeletedAt = (input: { type: WorkRecordType; id: string; expectedUpdatedAt: number; value: string | null }) =>
-    writeIfUnchanged(req.payload, {
-      collection: WORK_COLLECTIONS[input.type],
-      id: input.id,
-      expectedUpdatedAt: new Date(input.expectedUpdatedAt).toISOString(),
-      updatedAt: new Date(Math.max(Date.now(), input.expectedUpdatedAt + 1)).toISOString(),
-      data: { deletedAt: input.value },
-    })
+    setDeletedAtIfUnchanged(req.payload, { ...input, collection: WORK_COLLECTIONS[input.type] })
   return {
     archive: (type, id, expectedUpdatedAt) =>
       setDeletedAt({ type, id, expectedUpdatedAt, value: new Date().toISOString() }),

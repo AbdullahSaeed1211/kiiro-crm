@@ -128,12 +128,13 @@ export class MemoryCrm {
 
   readonly archived = new Map<string, { type: CrmRecordType; record: CrmRecords[CrmRecordType] }>()
 
-  archive(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean> {
+  archive(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined> {
     const current = this.records[type].get(id)
-    if (current?.updatedAt !== expectedUpdatedAt) return Promise.resolve(false)
+    if (current?.updatedAt !== expectedUpdatedAt) return Promise.resolve(undefined)
+    const record = { ...current, updatedAt: current.updatedAt + 1 }
     this.records[type].delete(id)
-    this.archived.set(id, { type, record: current })
-    return Promise.resolve(true)
+    this.archived.set(id, { type, record })
+    return Promise.resolve(record.updatedAt)
   }
 
   listArchived(type: CrmRecordType): Promise<readonly ArchivedRecord[]> {
@@ -150,12 +151,13 @@ export class MemoryCrm {
     )
   }
 
-  restore(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean> {
+  restore(type: CrmRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined> {
     const entry = this.archived.get(id)
-    if (entry?.type !== type || entry.record.updatedAt !== expectedUpdatedAt) return Promise.resolve(false)
+    if (entry?.type !== type || entry.record.updatedAt !== expectedUpdatedAt) return Promise.resolve(undefined)
+    const record = { ...entry.record, updatedAt: entry.record.updatedAt + 1 }
     this.archived.delete(id)
-    this.records[type].set(id, entry.record as never)
-    return Promise.resolve(true)
+    this.records[type].set(id, record as never)
+    return Promise.resolve(record.updatedAt)
   }
 
   findContactByEmail(email: string): Promise<ContactRecord | undefined> {

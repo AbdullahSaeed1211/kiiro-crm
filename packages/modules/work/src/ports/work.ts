@@ -121,6 +121,8 @@ export interface TaskDraft {
   readonly ownerOnly?: boolean
   readonly monthlyOrigin?: { readonly projectId: Id; readonly issueMonth: string }
   readonly monthlyOccurrenceKey?: string
+  /** Caller-chosen idempotency key; unique per workspace. */
+  readonly requestKey?: string
 }
 
 export interface ProjectPatch {
@@ -236,7 +238,10 @@ export interface WorkRepository extends StageStore, TaskQueueStore {
   listTasks(): Promise<readonly WorkTaskRecord[]>
   listTasksForProject(projectId: Id): Promise<readonly WorkTaskRecord[]>
   listChildren(parentTaskId: Id): Promise<readonly WorkTaskRecord[]>
+  /** A `CONFLICT` error means another create already holds `draft.requestKey`. */
   createTask(draft: TaskDraft): Promise<Result<WorkTaskRecord>>
+  /** The task, archived or not, created with `requestKey`; no access filter, so callers check visibility. */
+  findTaskByRequestKey(requestKey: string): Promise<WorkTaskRecord | undefined>
   addTaskToDayPlan(entry: TaskDayIntentEntry): Promise<void>
   removeTaskFromDayPlan(entry: TaskDayIntentEntry): Promise<void>
   saveCurrentFocus(focus: CurrentFocus): Promise<void>
@@ -245,10 +250,10 @@ export interface WorkRepository extends StageStore, TaskQueueStore {
   updateTask(id: Id, patch: TaskPatch | TaskDatePatch, expectedUpdatedAt: number): Promise<WorkTaskRecord | undefined>
   saveTaskMove(input: TaskMoveWrite): Promise<WorkTaskRecord | undefined>
   deleteTask(id: Id): Promise<boolean>
-  /** Hides the task or project from every list and search while it still has `expectedUpdatedAt`; false when it changed meanwhile. */
-  archive(type: WorkRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean>
-  /** Brings an archived task or project back while it still has `expectedUpdatedAt`; false when it changed meanwhile. */
-  restore(type: WorkRecordType, id: Id, expectedUpdatedAt: number): Promise<boolean>
+  /** Hides the task or project from every list and search while it still has `expectedUpdatedAt`; returns the new version, or `undefined` when it changed meanwhile. */
+  archive(type: WorkRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined>
+  /** Brings an archived task or project back while it still has `expectedUpdatedAt`; returns the new version, or `undefined` when it changed meanwhile. */
+  restore(type: WorkRecordType, id: Id, expectedUpdatedAt: number): Promise<number | undefined>
   /** Archived tasks or projects, newest first; owners and managers only see any. */
   listArchived(type: WorkRecordType): Promise<readonly ArchivedWork[]>
   loadDefaultWorkflow(type: WorkRecordType): Promise<Result<Workflow>>

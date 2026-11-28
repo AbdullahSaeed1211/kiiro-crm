@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 type ArchivableType = CrmRecordType | WorkRecordType
 
-const restoreSchema = z.object({ expectedUpdatedAt: z.number().int().min(0) }).strict()
+const restoreSchema = z.object({ expectedUpdatedAt: z.number().int().min(0).optional() }).strict()
 
 const isWork = (type: ArchivableType): type is WorkRecordType => type === 'task' || type === 'project'
 
@@ -22,8 +22,12 @@ async function archive(context: RequestContext, input: { type: ArchivableType; i
     : archiveRecord(await crmDeps(context), body)
 }
 
-async function restore(context: RequestContext, input: { type: ArchivableType; id: string; version: number }) {
-  const body = { type: input.type, id: input.id, expectedUpdatedAt: input.version }
+async function restore(context: RequestContext, input: { type: ArchivableType; id: string; version?: number }) {
+  const body = {
+    type: input.type,
+    id: input.id,
+    ...(input.version === undefined ? {} : { expectedUpdatedAt: input.version }),
+  }
   return isWork(input.type)
     ? restoreWork(await workCommandDeps(context), body)
     : restoreRecord(await crmDeps(context), body)
@@ -40,10 +44,16 @@ export function archiveRoute(type: ArchivableType) {
   })
 }
 
-/** `POST /api/v1/<noun>/:id/restore`: brings an archived record back while it is still at `expectedUpdatedAt`. */
+/** `POST /api/v1/<noun>/:id/restore`: brings an archived record back; `expectedUpdatedAt` is optional and guards against a stale copy. */
 export function restoreRoute(type: ArchivableType) {
   return apiRoute<{ id: string }>(async ({ request, params, context }): Promise<Result<unknown>> => {
     const body = await readBody(request, restoreSchema)
-    return body.ok ? restore(context, { type, id: params.id, version: body.value.expectedUpdatedAt }) : body
+    return body.ok
+      ? restore(context, {
+          type,
+          id: params.id,
+          ...(body.value.expectedUpdatedAt === undefined ? {} : { version: body.value.expectedUpdatedAt }),
+        })
+      : body
   })
 }

@@ -38,6 +38,7 @@ type CreateInput = z.infer<typeof createTaskSchema>
 function createIdentity(value: CreateInput) {
   return {
     title: value.title,
+    ...(value.requestKey === undefined ? {} : { requestKey: value.requestKey }),
     description: value.description ?? null,
     projectId: idOrNull(value.projectId),
     parentTaskId: idOrNull(value.parentTaskId),
