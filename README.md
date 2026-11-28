@@ -223,24 +223,25 @@ Pushing a `v*` tag also starts the GitHub Deploy workflow, which checks out the 
 
 ## Documentation
 
-| Read                                                                                                                                                   | For                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| [`docs/guides/owner-guide.md`](docs/guides/owner-guide.md)                                                                                             | setting up and running a workspace as its owner                         |
-| [`docs/guides/what-you-can-set-up.md`](docs/guides/what-you-can-set-up.md)                                                                             | what a team can set up, in order of payoff, and what each needs         |
-| [`docs/guides/agents.md`](docs/guides/agents.md)                                                                                                       | connecting AI agents: queue, leases, guides, OAuth and safety           |
-| [`docs/guides/staff-quickstart.md`](docs/guides/staff-quickstart.md)                                                                                   | working leads, clients and tasks day to day                             |
-| [`docs/spec.md`](docs/spec.md)                                                                                                                         | authoritative product behavior                                          |
-| [`docs/architecture.md`](docs/architecture.md)                                                                                                         | the short map and the conventions every change keeps                    |
-| [`docs/roadmap.md`](docs/roadmap.md)                                                                                                                   | the order in which open work ships                                      |
-| [`docs/plans/us-calling.md`](docs/plans/us-calling.md)                                                                                                 | calling acceptance rules, configuration and live activation evidence    |
-| [`docs/backlog/`](docs/backlog/)                                                                                                                       | open code-health and UX findings                                        |
-| [`docs/adr/`](docs/adr/)                                                                                                                               | architecture decisions                                                  |
-| [`docs/design/navigation.md`](docs/design/navigation.md), [`ui-language.md`](docs/design/ui-language.md), [`client-hub.md`](docs/design/client-hub.md) | how people move around, the visual rules, and how a client is organized |
-| [`docs/performance.md`](docs/performance.md), [`net-gain.md`](docs/net-gain.md)                                                                        | how requests are kept lean, measured, and what changed                  |
-| [`docs/product-readiness.md`](docs/product-readiness.md)                                                                                               | what a white-label buyer gets, and what still blocks a sale             |
-| [`docs/design/self-serve-saas.md`](docs/design/self-serve-saas.md)                                                                                     | the proposal for self-serve signup and provisioning                     |
-| [`docs/runbooks/`](docs/runbooks/)                                                                                                                     | deploy, backup, rollback, incident and onboarding procedures            |
-| [`AGENTS.md`](AGENTS.md)                                                                                                                               | where code lives, golden examples and working rules                     |
+| Read                                                                                                                                                   | For                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| [`docs/guides/owner-guide.md`](docs/guides/owner-guide.md)                                                                                             | setting up and running a workspace as its owner                              |
+| [`docs/guides/what-you-can-set-up.md`](docs/guides/what-you-can-set-up.md)                                                                             | what a team can set up, in order of payoff, and what each needs              |
+| [`docs/guides/agents.md`](docs/guides/agents.md)                                                                                                       | connecting AI agents: queue, leases, guides, OAuth and safety                |
+| [`docs/guides/staff-quickstart.md`](docs/guides/staff-quickstart.md)                                                                                   | working leads, clients and tasks day to day                                  |
+| [`docs/spec.md`](docs/spec.md)                                                                                                                         | authoritative product behavior                                               |
+| [`docs/architecture.md`](docs/architecture.md)                                                                                                         | the short map and the conventions every change keeps                         |
+| [`docs/roadmap.md`](docs/roadmap.md)                                                                                                                   | the order in which open work ships                                           |
+| [`docs/plans/us-calling.md`](docs/plans/us-calling.md)                                                                                                 | calling acceptance rules, configuration and live activation evidence         |
+| [`docs/plans/intake-task-project-destinations.md`](docs/plans/intake-task-project-destinations.md)                                                     | proposal: intake forms that create tasks or projects, with or without a lead |
+| [`docs/backlog/`](docs/backlog/)                                                                                                                       | open code-health and UX findings                                             |
+| [`docs/adr/`](docs/adr/)                                                                                                                               | architecture decisions                                                       |
+| [`docs/design/navigation.md`](docs/design/navigation.md), [`ui-language.md`](docs/design/ui-language.md), [`client-hub.md`](docs/design/client-hub.md) | how people move around, the visual rules, and how a client is organized      |
+| [`docs/performance.md`](docs/performance.md), [`net-gain.md`](docs/net-gain.md)                                                                        | how requests are kept lean, measured, and what changed                       |
+| [`docs/product-readiness.md`](docs/product-readiness.md)                                                                                               | what a white-label buyer gets, and what still blocks a sale                  |
+| [`docs/design/self-serve-saas.md`](docs/design/self-serve-saas.md)                                                                                     | the proposal for self-serve signup and provisioning                          |
+| [`docs/runbooks/`](docs/runbooks/)                                                                                                                     | deploy, backup, rollback, incident and onboarding procedures                 |
+| [`AGENTS.md`](AGENTS.md)                                                                                                                               | where code lives, golden examples and working rules                          |
 
 ## Contributing
 
