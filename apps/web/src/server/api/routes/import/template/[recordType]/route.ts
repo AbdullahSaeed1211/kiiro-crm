@@ -1,7 +1,5 @@
-import config from '@payload-config'
-import { resolveActor } from '@ops/adapter-payload'
-import { getPayload, createLocalReq } from 'payload'
 import { notFound } from 'next/navigation'
+import { findProductContext } from '../../../../../auth/context'
 import { failure } from '../../../../respond'
 
 const CORE_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -24,12 +22,10 @@ export async function GET(
   const recordType = (await params).recordType
   if (!Object.hasOwn(CORE_FIELDS, recordType)) return notFound()
   const core = CORE_FIELDS[recordType]
-  const payload = await getPayload({ config })
-  const auth = await payload.auth({ headers: new Headers(_request.headers) })
-  if (auth.user === null) return failure('UNAUTHORIZED', 'Unauthorized')
-  const req = await createLocalReq({ user: auth.user }, payload)
-  const actor = await resolveActor(req)
-  if (actor?.active !== true || !['owner', 'manager'].includes(actor.role)) return failure('FORBIDDEN', 'Forbidden')
+  const context = await findProductContext()
+  if (context === null) return failure('UNAUTHORIZED', 'Unauthorized')
+  if (!['owner', 'manager'].includes(context.actor.role)) return failure('FORBIDDEN', 'Forbidden')
+  const { payload, req } = context
   const custom = await payload.find({
     collection: 'fieldDefinitions',
     where: { recordType: { equals: recordType } },
