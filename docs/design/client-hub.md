@@ -36,7 +36,7 @@ Every way of making a task can carry a client: the client page's New task, the N
 
 ## Client-level controls
 
-Today a client has an owner, a source, details (website, email, phone), tenant-defined custom fields, files and an archive. A new quote or invoice starts in the client's usual currency, taken from their latest document. A tenant that needs another per-client default (payment terms, billing contact) adds it as a custom field in Settings, Fields. Not built: those defaults as first-class settings that the billing form reads, per-client visibility beyond the owner and group scope, and a client portal.
+Today a client has an owner, a source, details (website, email, phone), tenant-defined custom fields, files and an archive. A new quote or invoice starts in the client's usual currency, taken from their latest document. A tenant that needs another per-client default (payment terms, billing contact) adds it as a custom field in Settings, Fields. Not built: those defaults as first-class settings that the billing form reads, and per-client visibility beyond the owner and group scope. The client portal is built ([design](quotes-invoices-portal-rules-audit.md)).
 
 ## Naming
 
@@ -44,4 +44,4 @@ The sidebar group is "Clients" and its first link is "Organizations", because a 
 
 ## Not built
 
-Pinned or recent clients in the sidebar (they would change the sidebar after it paints), a per-client file section for brand guidelines and work orders ([roadmap](../roadmap.md) wave 12), and a client portal.
+Pinned or recent clients in the sidebar (they would change the sidebar after it paints), and a per-client file section for brand guidelines and work orders ([roadmap](../roadmap.md) wave 12).

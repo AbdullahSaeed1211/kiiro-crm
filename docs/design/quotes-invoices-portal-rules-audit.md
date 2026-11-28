@@ -44,7 +44,7 @@ An agency sells work, bills it, and reports on it to the client. Today the produ
 
 - Triggers: lead created, lead without a reply for N days, deal stage changed, deal won, deal lost, task overdue.
 - Conditions: source, owner, stage, value above or below an amount.
-- Actions: create a task (from a playbook), assign an owner, send an email template, move the stage, notify a person.
+- Actions built: create a task (from a playbook), assign an owner, notify a person. Not built: send an email template, move the stage.
 - A rule has an on or off switch and a run history (time, record, result). A failed action is recorded and does not stop the other actions.
 - Rules are written in a form with pickers; no free-form code. The round-robin lead assignment that exists under Settings, Sales becomes one built-in rule type.
 - Each rule run is idempotent per (rule, record, trigger time), so a repeated cron run cannot act twice.

@@ -1,6 +1,6 @@
 # Owner guide
 
-For the person who owns a workspace. It covers the one-time setup, the sales configuration and the routines that keep the pipeline honest. Day-to-day use by staff is in the [staff quick start](staff-quickstart.md).
+For the person who owns a workspace. It covers the one-time setup, the sales configuration and the routines that keep the pipeline honest. Day-to-day use by staff is in the [staff quick start](staff-quickstart.md). For what to set up first, see [what you can set up](what-you-can-set-up.md).
 
 Sign in at `/login`. Owners see every Settings page; managers see most of them (see [roles](#roles)).
 
