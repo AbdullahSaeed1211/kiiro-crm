@@ -90,6 +90,23 @@ async function fanOutCreatedComment({
   )
 }
 
+/** Notifies the users a comment written outside Payload mentions; returns who was notified. */
+export function notifyCommentMentions(
+  req: PayloadRequest,
+  comment: {
+    readonly id: Id
+    readonly recordType: string
+    readonly recordId: string
+    readonly body: string
+    readonly authorId: Id
+  },
+): Promise<readonly Id[]> {
+  const mentions = parseMentions(comment.body)
+  if (mentions.length === 0) return Promise.resolve([])
+  const input = { recordType: comment.recordType, recordId: comment.recordId, body: comment.body }
+  return fanOutCreatedComment({ req, input, comment: { id: comment.id }, actorId: comment.authorId, mentions })
+}
+
 /** The single comment write boundary: active actor, parent scope, body, mentions and notification fan-out. */
 export async function createComment(req: PayloadRequest, input: CreateCommentInput) {
   const actor = await resolveActor(req)
@@ -111,7 +128,8 @@ export async function createComment(req: PayloadRequest, input: CreateCommentInp
       mentions,
     },
     depth: 0,
-    overrideAccess: false,
+    // The parent was checked above with the same rule the collection's create access runs; hooks still validate.
+    overrideAccess: true,
     user: req.user,
     req,
   })

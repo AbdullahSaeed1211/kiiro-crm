@@ -8,7 +8,9 @@ import {
   type CronJob,
 } from '@ops/adapter-cloudflare'
 import { ok } from '@ops/kernel'
+import { sweepLapsedLeases } from '@ops/module-work'
 import {
+  createLeaseSweepStore,
   createDueItemSource,
   createJobRunStore,
   createJobSources,
@@ -24,9 +26,16 @@ import { sendNextRound } from '../../../../newsletter/queue'
 import { catchUpRepeatingTasks } from '../../../../work/repeat-catch-up'
 import { enqueueVoiceRecovery } from '../../../../voice/recovery'
 
+async function leaseSweep(payload: Payload) {
+  const { processed, released } = await sweepLapsedLeases(await createLeaseSweepStore(payload), Date.now())
+  return { processed, created: released, skipped: processed - released }
+}
+
 function agencyJobs(payload: Payload, timeZone: string): readonly CronJob[] {
   return [
     { name: 'voice.recovery', run: async () => ok(await enqueueVoiceRecovery()) },
+    // Lapsed queue claims go back to the queue; each lapse is written once.
+    { name: 'work.leaseSweep', run: async () => ok(await leaseSweep(payload)) },
     {
       name: 'work.monthlyDesign',
       run: async (window) => ok(await runMonthlyDesignOrders(payload, window.end, timeZone)),

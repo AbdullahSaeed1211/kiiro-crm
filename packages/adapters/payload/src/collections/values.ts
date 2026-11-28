@@ -56,6 +56,11 @@ export const ACTIVITY_VERB_VALUES = [
   'email.received',
   'relation.linked',
   'record.converted',
+  // Work queue claims (spec §10.2).
+  'task.claimed',
+  'task.released',
+  'task.completed',
+  'task.lease_expired',
 ] as const
 
 /** Notification types of spec §9.8. */

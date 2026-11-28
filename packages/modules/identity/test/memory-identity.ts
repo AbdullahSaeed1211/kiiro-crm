@@ -2,6 +2,24 @@ import { asId, ok, type Id } from '@ops/kernel'
 import { can, type Actor, type Role } from '@ops/platform'
 import type { IdentityDeps, IdentityRepository, InvitationRecord } from '../src/ports'
 
+// member lookups and agent creation over a role map; agents are tracked by id
+function memberStore(roles: Map<Id, Role>): Pick<IdentityRepository, 'getMember' | 'createAgent'> {
+  const agents = new Set<Id>()
+  return {
+    getMember: (id) => {
+      const role = roles.get(id)
+      const kind = agents.has(id) ? ('agent' as const) : ('human' as const)
+      return Promise.resolve(role === undefined ? undefined : { role, kind, active: true })
+    },
+    createAgent: () => {
+      const id = asId(`agent-${String(agents.size + 1)}`)
+      agents.add(id)
+      roles.set(id, 'staff')
+      return Promise.resolve(ok({ id }))
+    },
+  }
+}
+
 /** In-memory membership store for command tests; invitations keep their stored hash for inspection. */
 export function memoryIdentity(actor: Actor) {
   const invitations = new Map<Id, InvitationRecord & { tokenHash: string }>()
@@ -23,7 +41,7 @@ export function memoryIdentity(actor: Actor) {
       if (row !== undefined) invitations.set(id, { ...row, status: 'revoked' })
       return Promise.resolve(ok(undefined))
     },
-    getMemberRole: (id) => Promise.resolve(roles.get(id)),
+    ...memberStore(roles),
     updateMember: () => Promise.resolve(ok(undefined)),
     saveGroup: () => Promise.resolve(ok(undefined)),
     deleteGroup: () => Promise.resolve(ok(undefined)),

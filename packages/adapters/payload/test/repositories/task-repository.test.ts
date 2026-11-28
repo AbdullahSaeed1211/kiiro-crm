@@ -70,6 +70,8 @@ const EXPECTED_LISTED_TASK = {
   projectId: 'p1',
   relatedType: 'organization',
   relatedId: 'o1',
+  claimedAt: null,
+  leaseExpiresAt: null,
   description: null,
   parentTaskId: null,
   rank: '',

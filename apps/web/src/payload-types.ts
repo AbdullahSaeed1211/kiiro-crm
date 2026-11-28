@@ -115,6 +115,9 @@ export interface Config {
     voiceDevices: VoiceDevice;
     voiceEvents: VoiceEvent;
     voiceOperations: VoiceOperation;
+    guides: Guide;
+    oauthClients: OauthClient;
+    oauthGrants: OauthGrant;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -170,6 +173,9 @@ export interface Config {
     voiceDevices: VoiceDevicesSelect<false> | VoiceDevicesSelect<true>;
     voiceEvents: VoiceEventsSelect<false> | VoiceEventsSelect<true>;
     voiceOperations: VoiceOperationsSelect<false> | VoiceOperationsSelect<true>;
+    guides: GuidesSelect<false> | GuidesSelect<true>;
+    oauthClients: OauthClientsSelect<false> | OauthClientsSelect<true>;
+    oauthGrants: OauthGrantsSelect<false> | OauthGrantsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -225,6 +231,8 @@ export interface User {
   invitationId?: string | null;
   role: 'owner' | 'manager' | 'staff';
   active?: boolean | null;
+  kind: 'human' | 'agent';
+  description?: string | null;
   groups?: (string | Group)[] | null;
   reportsTo?: (string | null) | User;
   totpSecret?: string | null;
@@ -589,6 +597,15 @@ export interface Task {
    * UTC time in milliseconds since 1970-01-01
    */
   completedAt?: number | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  claimedAt?: number | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  leaseExpiresAt?: number | null;
+  priorityWeight?: number | null;
   customData?:
     | {
         [k: string]: unknown;
@@ -885,7 +902,11 @@ export interface Activity {
     | 'email.sent'
     | 'email.received'
     | 'relation.linked'
-    | 'record.converted';
+    | 'record.converted'
+    | 'task.claimed'
+    | 'task.released'
+    | 'task.completed'
+    | 'task.lease_expired';
   actor?: (string | null) | User;
   data?:
     | {
@@ -1593,6 +1614,106 @@ export interface VoiceOperation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides".
+ */
+export interface Guide {
+  id: string;
+  title: string;
+  body?: string | null;
+  status: 'draft' | 'active' | 'archived';
+  version: number;
+  recordType?: ('lead' | 'deal' | 'contact' | 'organization' | 'project' | 'task') | null;
+  projectId?: string | null;
+  groupId?: string | null;
+  keywords?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  history?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauthClients".
+ */
+export interface OauthClient {
+  id: string;
+  clientId: string;
+  clientName: string;
+  redirectUris?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  issuedAt: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauthGrants".
+ */
+export interface OauthGrant {
+  id: string;
+  clientId: string;
+  clientName: string;
+  user: string | User;
+  approvedBy: string | User;
+  scope: 'full_access' | 'read_only';
+  resource?: string | null;
+  redirectUri: string;
+  codeChallenge: string;
+  codeHash: string;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  codeExpiresAt: number;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  codeUsedAt?: number | null;
+  accessHash?: string | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  accessExpiresAt?: number | null;
+  refreshHash?: string | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  refreshExpiresAt?: number | null;
+  retiredRefreshHashes?: string | null;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  revokedAt?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1806,6 +1927,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'voiceOperations';
         value: string | VoiceOperation;
+      } | null)
+    | ({
+        relationTo: 'guides';
+        value: string | Guide;
+      } | null)
+    | ({
+        relationTo: 'oauthClients';
+        value: string | OauthClient;
+      } | null)
+    | ({
+        relationTo: 'oauthGrants';
+        value: string | OauthGrant;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1860,6 +1993,8 @@ export interface UsersSelect<T extends boolean = true> {
   invitationId?: T;
   role?: T;
   active?: T;
+  kind?: T;
+  description?: T;
   groups?: T;
   reportsTo?: T;
   totpSecret?: T;
@@ -2052,6 +2187,9 @@ export interface TasksSelect<T extends boolean = true> {
   startAt?: T;
   dueAt?: T;
   completedAt?: T;
+  claimedAt?: T;
+  leaseExpiresAt?: T;
+  priorityWeight?: T;
   customData?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2662,6 +2800,61 @@ export interface VoiceOperationsSelect<T extends boolean = true> {
   kind?: T;
   status?: T;
   value?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides_select".
+ */
+export interface GuidesSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  status?: T;
+  version?: T;
+  recordType?: T;
+  projectId?: T;
+  groupId?: T;
+  keywords?: T;
+  history?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauthClients_select".
+ */
+export interface OauthClientsSelect<T extends boolean = true> {
+  clientId?: T;
+  clientName?: T;
+  redirectUris?: T;
+  issuedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauthGrants_select".
+ */
+export interface OauthGrantsSelect<T extends boolean = true> {
+  clientId?: T;
+  clientName?: T;
+  user?: T;
+  approvedBy?: T;
+  scope?: T;
+  resource?: T;
+  redirectUri?: T;
+  codeChallenge?: T;
+  codeHash?: T;
+  codeExpiresAt?: T;
+  codeUsedAt?: T;
+  accessHash?: T;
+  accessExpiresAt?: T;
+  refreshHash?: T;
+  refreshExpiresAt?: T;
+  retiredRefreshHashes?: T;
+  revokedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -16,10 +16,10 @@ export async function makeApiToken(input: unknown): Promise<ActionResult<{ token
   const parsed = createSchema.safeParse(input)
   if (!parsed.success) return actionError('VALIDATION', 'Give the token a name of up to 60 characters.')
   try {
-    const token = await createApiToken(context.payload, { userId: String(context.user.id), name: parsed.data.name })
-    if (token === null) return actionError('VALIDATION', 'You have 10 tokens already. Revoke one first.')
+    const made = await createApiToken(context.payload, { userId: String(context.user.id), name: parsed.data.name })
+    if (made === null) return actionError('VALIDATION', 'You have 10 tokens already. Revoke one first.')
     await recordAuditEvent(context, { verb: 'token.created', summary: parsed.data.name })
-    return actionOk({ token })
+    return actionOk({ token: made.token })
   } catch (error) {
     return actionFailure(error, 'makeApiToken', 'Unable to make the token.')
   }

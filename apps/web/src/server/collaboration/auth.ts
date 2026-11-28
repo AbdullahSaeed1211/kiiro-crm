@@ -1,4 +1,5 @@
 import type { Payload, PayloadRequest, TypedUser } from 'payload'
+import { readOnlyTokenRejection, userForApiToken } from '../auth/api-tokens'
 
 export interface AuthContext {
   readonly user: TypedUser & Record<string, unknown>
@@ -10,11 +11,23 @@ function record(value: TypedUser): TypedUser & Record<string, unknown> {
   return value as TypedUser & Record<string, unknown>
 }
 
-/** Authenticates a product route using the same Payload cookie and session as the admin API. */
+/** The user from `Authorization: Bearer ops_...` or, without one, the Payload session cookie. */
+async function userOf(payload: Payload, request: Request): Promise<TypedUser | null> {
+  const bearer = /^Bearer (ops_\S+)$/u.exec(request.headers.get('authorization') ?? '')?.[1]
+  if (bearer !== undefined) {
+    const user = await userForApiToken(payload, bearer)
+    // a read-only token cannot write through these routes
+    if (user !== null && readOnlyTokenRejection(request, user) !== undefined) return null
+    return user === null ? null : ({ ...user, collection: 'users' } as unknown as TypedUser)
+  }
+  return (await payload.auth({ headers: request.headers })).user
+}
+
+/** Authenticates a product route with a personal API token or the same Payload cookie as the admin API. */
 export async function authenticate(payload: Payload, request: Request): Promise<AuthContext | null> {
-  const result = await payload.auth({ headers: request.headers })
-  if (result.user === null) return null
-  const user = record(result.user)
+  const authed = await userOf(payload, request)
+  if (authed === null) return null
+  const user = record(authed)
   if (user.active !== true) return null
   const roleValue = user.role
   const role = roleValue === 'owner' || roleValue === 'manager' ? roleValue : 'staff'

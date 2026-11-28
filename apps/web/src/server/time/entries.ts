@@ -69,13 +69,13 @@ export async function listTaskTime(context: ProductContext, taskId: string): Pro
   })
 }
 
-/** Logs time on a task for the signed-in user; false when they cannot open the task. */
+/** Logs time on a task for the signed-in user; null when they cannot open the task. */
 export async function addTaskTime(
   context: ProductContext,
   entry: { readonly taskId: string; readonly minutes: number; readonly day: number; readonly note: string },
-): Promise<boolean> {
-  if (!(await canSeeTask(context, entry.taskId))) return false
-  await payloadData(context.payload).create({
+): Promise<{ readonly id: string } | null> {
+  if (!(await canSeeTask(context, entry.taskId))) return null
+  const created = await payloadData(context.payload).create({
     collection: 'timeEntries',
     data: {
       task: entry.taskId,
@@ -87,7 +87,7 @@ export async function addTaskTime(
     depth: 0,
     overrideAccess: true,
   })
-  return true
+  return { id: String(created.id) }
 }
 
 /** Deletes an entry its author or a manager chose; false when it is not theirs to delete. */

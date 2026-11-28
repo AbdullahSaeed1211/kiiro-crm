@@ -28,3 +28,25 @@ export const saveMemberSchema = z.object({
 
 /** Input of `saveGroup`; an id updates, no id creates. */
 export const saveGroupSchema = z.object({ id: z.string().optional(), name: text })
+
+/** Input of `createAgent`: an owner-made, token-only staff member. */
+export const createAgentSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Give the agent a name.').max(80, 'Use up to 80 characters.'),
+    description: z.string().trim().max(300, 'Use up to 300 characters.').optional(),
+    groupIds: z.array(text).max(50).optional(),
+  })
+  .strict()
+
+/** Input of `mintMemberToken`; `memberId` comes from the path. */
+export const mintTokenSchema = z
+  .object({
+    memberId: text,
+    name: z.string().trim().min(1, 'Give the token a name.').max(60, 'Use up to 60 characters.'),
+    expiresInDays: z.number().int().min(1).max(365).optional(),
+    readOnly: z.boolean().optional(),
+  })
+  .strict()
+
+/** Input of the token list and revoke commands; ids come from the path. */
+export const memberTokenSchema = z.object({ memberId: text, tokenId: text.max(64).optional() }).strict()

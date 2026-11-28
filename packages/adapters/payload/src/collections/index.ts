@@ -16,6 +16,7 @@ import { jobRunsCollection } from './job-runs'
 import { ruleRunsCollection } from './rule-runs'
 import { timeEntriesCollection } from './time-entries'
 import { attendanceCollection } from './attendance'
+import { guidesCollection } from './guides'
 import { auditEventsCollection } from './audit-events'
 import { billingDocumentsCollection } from './billing-documents'
 import { portalLinksCollection } from './portal-links'
@@ -34,6 +35,7 @@ import { tasksCollection } from './tasks'
 import { taskDayPlansCollection } from './task-day-plans'
 import { currentFocusCollection } from './current-focus'
 import { presenceCollection } from './presence'
+import { oauthClientsCollection, oauthGrantsCollection } from './oauth'
 import { invitationsCollection, peopleGroupsCollection, peopleUsersCollection } from './people'
 import { workflowsCollection } from './workflows'
 import {
@@ -102,4 +104,7 @@ export const spikeCollections: readonly CollectionConfig[] = [
   voiceDevicesCollection,
   voiceEventsCollection,
   voiceOperationsCollection,
+  guidesCollection,
+  oauthClientsCollection,
+  oauthGrantsCollection,
 ]

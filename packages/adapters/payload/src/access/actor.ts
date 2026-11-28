@@ -26,8 +26,12 @@ const PROFILE_ACCESS: Readonly<
 }
 const MAX_REPORT_DEPTH = 5
 // Keyed by the user document, not the request: Payload builds a fresh request for each local operation, while the
-// authenticated user object is shared by all of them, so one request loads its actor once.
-const actors = new WeakMap<object, Promise<Actor | undefined>>()
+// authenticated user object is shared by all of them, so one request loads its actor once. Global, because Next loads
+// this module once for the Payload config graph and again for routes; a module-level map missed across the two.
+const ACTORS_KEY = Symbol.for('ops.adapter-payload.actors')
+const globalActors = globalThis as Record<symbol, WeakMap<object, Promise<Actor | undefined>> | undefined>
+globalActors[ACTORS_KEY] ??= new WeakMap()
+const actors: WeakMap<object, Promise<Actor | undefined>> = globalActors[ACTORS_KEY]
 
 function roleOf(user: object): { readonly role: Role; readonly known: boolean } {
   const roleValue = read(user, FIELDS.role)

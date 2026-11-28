@@ -1,7 +1,7 @@
 import type { PayloadRequest, Sort, Where } from 'payload'
 import { COLLECTIONS } from '../contracts/names'
 import type { ProjectRecord, TaskRecord, WorkTaskRecord } from '@ops/module-work'
-import type { StageCategory } from '@ops/platform'
+import type { StageCategory, Workflow } from '@ops/platform'
 import { toProjectRecord, toTaskRecord, toWorkTaskRecord } from './task-mapping'
 import { findAsUser, pageAsUser } from './local-api'
 import { fieldOf, idOf, type Doc } from './documents'
@@ -57,9 +57,20 @@ async function pageWithinPartition(
   return result.records.slice(sliceStart, sliceEnd)
 }
 
-export async function findWorkflow(req: PayloadRequest, where: Where) {
-  const [doc] = await findAsUser(req, { collection: COLLECTIONS.workflows, where, sort: 'createdAt', limit: 1 })
-  return doc ? toWorkflow(doc) : undefined
+// One read per workflow per request: mapping a task and moving it both need its workflow.
+const workflowReads = new WeakMap<PayloadRequest, Map<string, Promise<Workflow | undefined>>>()
+
+export function findWorkflow(req: PayloadRequest, where: Where): Promise<Workflow | undefined> {
+  const reads = workflowReads.get(req) ?? new Map<string, Promise<Workflow | undefined>>()
+  workflowReads.set(req, reads)
+  const key = JSON.stringify(where)
+  const cached = reads.get(key)
+  if (cached !== undefined) return cached
+  const read = findAsUser(req, { collection: COLLECTIONS.workflows, where, sort: 'createdAt', limit: 1 }).then(
+    ([doc]) => (doc ? toWorkflow(doc) : undefined),
+  )
+  reads.set(key, read)
+  return read
 }
 
 async function workflowFor(req: PayloadRequest, doc: Doc) {

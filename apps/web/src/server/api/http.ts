@@ -1,5 +1,6 @@
 import { domainError, err, invalidInput, ok, type InputIssue, type Result } from '@ops/kernel'
 import { actionError, actionFailure, toActionResult, type ActionResult } from '../action-result'
+import { readOnlyTokenRejection } from '../auth/api-tokens'
 import { findProductContext, type ProductContext } from '../auth/context'
 import { HTTP_STATUS } from './respond'
 
@@ -43,6 +44,8 @@ export function apiRoute<P extends Record<string, string> = Record<string, never
   return async (request, route) => {
     const context = await findProductContext()
     if (context === null) return Response.json(actionError('UNAUTHORIZED', 'Sign in to use the API.'), { status: 401 })
+    const readOnly = readOnlyTokenRejection(request, { apiToken: context.token })
+    if (readOnly !== undefined) return readOnly
     try {
       return toResponse(toActionResult(await handle({ request, params: await route.params, context })), okStatus)
     } catch (error) {

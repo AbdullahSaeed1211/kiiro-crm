@@ -1,4 +1,11 @@
-import type { ProjectDraft, ProjectPatch, TaskDatePatch, TaskDraft, TaskPatch } from '@ops/module-work'
+import {
+  PRIORITY_WEIGHT,
+  type ProjectDraft,
+  type ProjectPatch,
+  type TaskDatePatch,
+  type TaskDraft,
+  type TaskPatch,
+} from '@ops/module-work'
 
 /** Persisted field name for a patch key, with an optional value conversion. */
 type FieldMap = Readonly<Record<string, readonly [field: string, convert?: (value: unknown) => unknown]>>
@@ -116,5 +123,8 @@ export function taskPatchData(patch: TaskPatch | TaskDatePatch): Record<string, 
     const dates = patch as TaskDatePatch
     return { startAt: dates.startAt, dueAt: dates.dueAt }
   }
-  return presentFields(patch, TASK_PATCH_FIELDS)
+  const data = presentFields(patch, TASK_PATCH_FIELDS)
+  // Conditional writes skip the collection hook that keeps the queue sort key in step.
+  const priority = (patch as TaskPatch).priority
+  return priority === undefined ? data : { ...data, priorityWeight: PRIORITY_WEIGHT[priority] }
 }

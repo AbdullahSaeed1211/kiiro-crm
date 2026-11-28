@@ -17,6 +17,7 @@ interface UserRecord extends TypeWithID {
   readonly email?: unknown
   readonly password?: unknown
   readonly totpEnabled?: unknown
+  readonly kind?: unknown
 }
 
 const SELF_UPDATE_FIELDS = new Set(['name', 'avatar', 'password'])
@@ -53,6 +54,31 @@ function onlyPrivateFieldChanges(data: Partial<UserRecord>, originalDoc: UserRec
 
 /** The message sign-in answers with when a password is right but the account also needs an authenticator code. */
 export const TWO_FACTOR_REQUIRED = 'Two-step code required.'
+
+/** Context operation under which the identity repository creates agent members. */
+export const AGENT_CREATE_OPERATION = 'agentCreate'
+
+const isAgent = (record: Partial<UserRecord> | undefined): boolean => record?.kind === 'agent'
+
+// agent creation is owner-only and may only make an active staff agent
+async function assertAgentCreate(req: PayloadRequest, data: Partial<UserRecord>): Promise<void> {
+  const actor = await resolveActor(req)
+  const valid = actor?.active === true && actor.role === 'owner' && isAgent(data) && data.role === 'staff'
+  if (!valid) throw new APIError('Only an owner can create an agent.', 403, null, true)
+}
+
+// agents keep the staff role, their kind, and never take a password or reset token after creation
+function assertAgentUpdate(data: Partial<UserRecord>, originalDoc: UserRecord | undefined): void {
+  if ('kind' in data && data.kind !== undefined && data.kind !== (originalDoc?.kind ?? 'human'))
+    throw new APIError('A member’s kind cannot change.', 403, null, true)
+  if (!isAgent(originalDoc)) return
+  const values = data as Record<string, unknown>
+  const resetToken = values['resetPasswordToken']
+  if (data.password !== undefined || (typeof resetToken === 'string' && resetToken !== ''))
+    throw new APIError('Agents sign in with API tokens only.', 403, null, true)
+  if (data.role !== undefined && data.role !== 'staff')
+    throw new APIError('Agents keep the staff role.', 403, null, true)
+}
 
 function trustedCreate(req: PayloadRequest): boolean {
   const context = req.context as Record<string, unknown> | undefined
@@ -128,6 +154,7 @@ function sameValue(left: unknown, right: unknown): boolean {
  */
 export const blockInactiveUser: CollectionBeforeLoginHook<UserRecord> = ({ user, context }) => {
   if (user.active !== true) throw new APIError('This account has been deactivated.', 403, null, true)
+  if (isAgent(user)) throw new APIError('Agents sign in with API tokens only.', 403, null, true)
   const sealed = user.totpEnabled === true
   if (sealed && (context as Record<string, unknown>)['twoFactorVerified'] !== true)
     throw new APIError(TWO_FACTOR_REQUIRED, 401, null, true)
@@ -213,11 +240,18 @@ export const enforceUserMutation: CollectionBeforeChangeHook<UserRecord> = async
     const valid = passwordPolicy(data.password, email)
     if (valid !== true) throw new APIError(valid, 400, null, true)
   }
+  const agentCreate = (req.context as Record<string, unknown> | undefined)?.['authOperation'] === AGENT_CREATE_OPERATION
   if (operation === 'create') {
+    if (agentCreate) {
+      await assertAgentCreate(req, data)
+      return data
+    }
+    if (isAgent(data)) throw new APIError('Agents are created only by an owner.', 403, null, true)
     if (!trustedCreate(req))
       throw new APIError('Users can only be created by an invitation or provisioning flow.', 403, null, true)
     return data
   }
+  assertAgentUpdate(data, originalDoc)
   if (trustedCreate(req)) return data
   if (passwordResetScopeFailure(context, data, originalDoc) === undefined) return data
   if ((context as Record<string, unknown> | undefined)?.['authOperation'] === 'privateFields')

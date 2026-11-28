@@ -237,6 +237,14 @@ const FILTERS: Readonly<Record<string, readonly ApiQueryParam[]>> = {
     { name: 'stageId', description: 'Only tasks in this stage.' },
     { name: 'assigneeId', description: 'Only tasks assigned to this person.' },
     { name: 'projectId', description: 'Only tasks in this project.' },
+    { name: 'unassigned', description: 'true: only tasks with no responsible person.' },
+    {
+      name: 'stageCategory',
+      description: 'Comma list: backlog, open, active, waiting, done_success, done_failure, cancelled.',
+    },
+    { name: 'priority', description: 'Comma list: none, low, medium, high, urgent.' },
+    { name: 'dueBefore', description: 'Only tasks due before this time (Unix ms).' },
+    { name: 'sort', description: 'rank (default), priority (urgent first) or due (soonest first, no date last).' },
   ],
 }
 

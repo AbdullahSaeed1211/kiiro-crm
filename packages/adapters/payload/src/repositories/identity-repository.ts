@@ -1,8 +1,9 @@
 import { asId, domainError, err, ok, type DomainError, type ErrorCode, type Id, type Result } from '@ops/kernel'
-import type { IdentityRepository, InvitationRecord, MemberAccess } from '@ops/module-identity'
+import type { IdentityRepository, InvitationRecord, MemberAccess, MemberSummary } from '@ops/module-identity'
 import type { Role } from '@ops/platform'
 import type { PayloadRequest, Where } from 'payload'
 import { PEOPLE_COLLECTIONS } from '../collections/people/values'
+import { AGENT_CREATE_OPERATION } from '../hooks/auth/auth'
 
 const PAYLOAD_FAILURES: Readonly<Record<string, ErrorCode>> = {
   ValidationError: 'VALIDATION',
@@ -57,9 +58,11 @@ function reads(req: PayloadRequest) {
       const doc = await findOne(PEOPLE_COLLECTIONS.invitations, { id: { equals: id } }, false)
       return doc === undefined ? undefined : toInvitation(doc)
     },
-    getMemberRole: async (id: Id) => {
-      const role = (await findOne(PEOPLE_COLLECTIONS.users, { id: { equals: id } }, false))?.['role']
-      return isRole(role) ? role : undefined
+    getMember: async (id: Id): Promise<MemberSummary | undefined> => {
+      const doc = await findOne(PEOPLE_COLLECTIONS.users, { id: { equals: id } }, false)
+      const role = doc?.['role']
+      if (!isRole(role)) return undefined
+      return { role, kind: doc?.['kind'] === 'agent' ? 'agent' : 'human', active: doc?.['active'] === true }
     },
   }
 }
@@ -102,6 +105,39 @@ function memberWrites(req: PayloadRequest) {
   }
 }
 
+// owner-checked by the command and again by the users beforeChange hook under AGENT_CREATE_OPERATION
+function agentWrites(req: PayloadRequest): Pick<IdentityRepository, 'createAgent'> {
+  const { payload } = req
+  return {
+    createAgent: async (draft) => {
+      let id: Id | undefined
+      const written = await write(async () => {
+        const doc = await payload.create({
+          collection: PEOPLE_COLLECTIONS.users,
+          data: {
+            name: draft.name,
+            email: draft.email,
+            description: draft.description,
+            groups: draft.groups.map(String),
+            password: unusablePassword(),
+            role: 'staff',
+            workProfile: 'delivery',
+            active: true,
+            kind: 'agent',
+          },
+          depth: 0,
+          overrideAccess: true,
+          context: { authOperation: AGENT_CREATE_OPERATION },
+          req,
+        })
+        id = asId(String(doc.id))
+      })
+      if (!written.ok) return written
+      return id === undefined ? err(domainError('INTERNAL', 'The agent was not created.')) : ok({ id })
+    },
+  }
+}
+
 /** Membership persistence on Payload. Invitation creation bypasses access so staff tokens never leak; other writes run as the actor. */
 export function createIdentityRepository(req: PayloadRequest): IdentityRepository {
   const { payload } = req
@@ -118,5 +154,11 @@ export function createIdentityRepository(req: PayloadRequest): IdentityRepositor
         }),
       ),
     deleteGroup: (id) => write(() => payload.delete({ collection: PEOPLE_COLLECTIONS.groups, id, req })),
+    ...agentWrites(req),
   }
+}
+
+// random 96-hex secret nobody ever sees; agents cannot sign in with a password anyway
+function unusablePassword(): string {
+  return [...crypto.getRandomValues(new Uint8Array(48))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }

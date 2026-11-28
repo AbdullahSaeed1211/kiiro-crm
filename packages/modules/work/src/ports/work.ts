@@ -2,6 +2,7 @@ import type { Clock, Id, Result } from '@ops/kernel'
 import type { Actor, Can, StageCategory, StageStore, StageTransition, UnitOfWork, Workflow } from '@ops/platform'
 import type { TaskRepeat } from '../domain/recurrence'
 import type { TaskPriority, TaskRecord as TaskPortRecord } from './tasks'
+import type { ClaimActivity, TaskQueueStore } from './queue'
 
 export type WorkRecordType = 'project' | 'task'
 export interface MonthlyDesignConfig {
@@ -164,6 +165,8 @@ export interface TaskMoveWrite {
   readonly completedAt: number | null
   readonly expectedUpdatedAt: number
   readonly transition: StageTransition
+  // Completion also ends any queue claim and records these entries.
+  readonly activities?: readonly ClaimActivity[]
 }
 
 /** A person's intent to work on a task on one workspace calendar day, independent of the deadline. */
@@ -189,7 +192,7 @@ export interface ArchivedWork {
   readonly updatedAt: number
 }
 
-export interface WorkRepository extends StageStore {
+export interface WorkRepository extends StageStore, TaskQueueStore {
   createDeliverable(input: Omit<DeliverableRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<DeliverableRecord>
   getDeliverable(id: Id): Promise<DeliverableRecord | undefined>
   listDeliverables(projectId: Id): Promise<readonly DeliverableRecord[]>

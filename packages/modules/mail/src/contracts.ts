@@ -73,9 +73,10 @@ export interface MailStore {
   senderMatchesActiveUser(sender: string): Promise<boolean>
   addActivityIfAbsent(input: {
     readonly record: MailRecordRef
-    readonly verb: 'email.received'
+    readonly verb: 'email.received' | 'email.sent'
     readonly messageId: string
     readonly occurredAt: number
+    readonly actorId?: string
   }): Promise<'created' | 'duplicate'>
   notifyIfAbsent(input: {
     readonly record: MailRecordRef

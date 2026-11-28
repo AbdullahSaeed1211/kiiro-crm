@@ -1,6 +1,6 @@
 import { deliverWebhook, webhooksFor, webhooksSchema, type Webhook, type WebhookEvent } from '@ops/module-crm'
 import { createJsonLogger } from '@ops/kernel'
-import type { CollectionAfterChangeHook, Payload } from 'payload'
+import type { CollectionAfterChangeHook, Payload, PayloadRequest } from 'payload'
 import { COLLECTIONS, SETTINGS_GLOBAL } from '../contracts/names'
 
 const logger = createJsonLogger()
@@ -94,10 +94,25 @@ const iso = (value: unknown): string => {
 }
 
 /** Sends each new activity entry to the webhooks that want its verb; a failed delivery is logged, never raised. */
+// One settings read per request, however many activity entries it writes.
+const settingsByRequest = new WeakMap<object, Promise<object>>()
+function settingsFor(req: PayloadRequest): Promise<object> {
+  const cached = settingsByRequest.get(req)
+  if (cached !== undefined) return cached
+  const pending: Promise<object> = req.payload.findGlobal({
+    slug: SETTINGS_GLOBAL,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  settingsByRequest.set(req, pending)
+  return pending
+}
+
 export const sendActivityWebhooks: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
   if (operation !== 'create') return
   const entry = doc as Record<string, unknown>
-  const settings = await req.payload.findGlobal({ slug: SETTINGS_GLOBAL, depth: 0, overrideAccess: true, req })
+  const settings = await settingsFor(req)
   const parsed = webhooksSchema.safeParse(Reflect.get(settings, 'webhooks') ?? [])
   const verb = String(entry['verb'])
   const targets = parsed.success ? webhooksFor(parsed.data, verb) : []

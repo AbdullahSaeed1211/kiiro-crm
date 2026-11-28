@@ -5,6 +5,7 @@ import { fail } from './input'
 import { nextOccurrence } from '../domain/recurrence'
 import { hasOpenChildren } from '../domain/rules'
 import { rankBetween } from '../domain/rank'
+import { completionActivities } from '../domain/queue'
 import { recurringResponsibility } from './task-responsibility'
 import type { WorkDeps, WorkResult, WorkTaskRecord } from '../ports/work'
 import { taskResource } from './task-access'
@@ -129,7 +130,7 @@ function authorizeTaskUpdate(deps: WorkDeps, task: WorkTaskRecord): WorkResult<n
 }
 
 /** Completion leaves one next-dated occurrence and disables the finished task's repeat to prevent duplicates. */
-async function spawnNextOccurrence(deps: WorkDeps, done: WorkTaskRecord): Promise<WorkTaskRecord> {
+export async function spawnNextOccurrence(deps: WorkDeps, done: WorkTaskRecord): Promise<WorkTaskRecord> {
   if (done.repeat === 'none' || done.dueAt === null) return done
   const workflow = await deps.repo.loadDefaultWorkflow('task')
   if (!workflow.ok) return done
@@ -183,6 +184,7 @@ export async function moveTask(deps: WorkDeps, input: unknown): Promise<WorkResu
       now,
       actorId: deps.actor.id,
     }),
+    ...completionActivities(destination.value.category, deps.actor.id, now),
   })
   return afterMove(deps, saved, destination.value.category)
 }

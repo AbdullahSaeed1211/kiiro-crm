@@ -52,6 +52,7 @@ export async function listMemberRecords(context: RequestContext, url: URL): Prom
     name: text(user.name),
     email: text(user.email),
     role: text(user.role),
+    kind: user.kind === 'agent' ? 'agent' : 'human',
     active: user.active !== false,
     groupIds: ids(user.groups),
     reportsToId: ids([user.reportsTo]).at(0) ?? null,

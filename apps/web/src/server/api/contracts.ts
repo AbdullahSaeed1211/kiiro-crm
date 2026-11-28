@@ -20,17 +20,27 @@ import { BILLING_CONTRACTS } from './contracts-billing'
 import { CRM_CONTRACTS } from './contracts-crm'
 import { EXPORT_CONTRACTS } from './contracts-export'
 import { EXTRA_CONTRACTS, listQuery } from './contracts-extra'
+import { AGENT_CONTRACTS } from './contracts-agents'
 import { ATTENDANCE_CONTRACTS } from './contracts-attendance'
 import { PROJECT_CONTRACTS } from './contracts-projects'
 import { VOICE_CONTRACTS } from './contracts-voice'
+import { READ_CONTRACTS } from './contracts-reads'
+import { GUIDE_CONTRACTS } from './contracts-guides'
+import { QUEUE_CONTRACTS } from './contracts-queue'
+import { OAUTH_CONTRACTS } from './contracts-oauth'
 
 /** One endpoint of the product API: the single source for its route, its body validation and `GET /api/v1`. */
 
 /** The product API, keyed by a stable contract id. */
 const API_CONTRACTS = {
+  ...AGENT_CONTRACTS,
   ...ATTENDANCE_CONTRACTS,
   ...PROJECT_CONTRACTS,
   ...VOICE_CONTRACTS,
+  ...READ_CONTRACTS,
+  ...GUIDE_CONTRACTS,
+  ...QUEUE_CONTRACTS,
+  ...OAUTH_CONTRACTS,
   'tasks.list': {
     method: 'GET',
     path: '/api/v1/tasks',
@@ -57,13 +67,6 @@ const API_CONTRACTS = {
     path: '/api/v1/tasks/:id/move',
     summary: 'Move a task to a stage, optionally between two neighbouring tasks.',
     body: moveTaskSchema.omit({ taskId: true }),
-    success: 200,
-  },
-  'tasks.complete': {
-    method: 'POST',
-    path: '/api/v1/tasks/:id/complete',
-    summary: 'Move a task to its workflow’s done stage.',
-    body: expectedVersionSchema,
     success: 200,
   },
   'tasks.reopen': {

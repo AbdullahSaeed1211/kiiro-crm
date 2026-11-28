@@ -1,4 +1,4 @@
-import { asId, domainError, err, invalidInput, ok, type Result } from '@ops/kernel'
+import { asId, domainError, err, invalidInput, ok, type Id, type Result } from '@ops/kernel'
 import type { Role } from '@ops/platform'
 import type { z } from 'zod'
 import type { IdentityDeps } from './ports'
@@ -64,6 +64,19 @@ export async function resendInvitation(deps: IdentityDeps, input: unknown): Prom
   return revoked.ok ? issued : revoked
 }
 
+// the actor may manage the member's current and new role, and agents stay staff
+async function roleChangeAllowed(deps: IdentityDeps, id: Id, role: Role): Promise<Result<undefined>> {
+  const current = await deps.repo.getMember(id)
+  if (current === undefined) return err(domainError('NOT_FOUND', 'Member not found.'))
+  if (!mayManage(deps, current.role)) return forbidden('You cannot manage this member.')
+  if (!mayManage(deps, role)) return forbidden('You cannot assign this role.')
+  if (current.kind === 'agent' && role !== 'staff')
+    return err(
+      invalidInput('Agents keep the staff role.', [{ path: ['role'], message: 'Agents keep the staff role.' }]),
+    )
+  return ok(undefined)
+}
+
 /** Changes a member's role, active flag, groups and manager. The store keeps the last active owner. */
 export async function saveMember(deps: IdentityDeps, input: unknown): Promise<Result<undefined>> {
   const parsed = parse(saveMemberSchema, input, 'Member and role are required.')
@@ -71,10 +84,8 @@ export async function saveMember(deps: IdentityDeps, input: unknown): Promise<Re
   const { id, ...access } = parsed.value
   if (id === deps.actor.id && !access.active)
     return err(domainError('VALIDATION', 'You cannot deactivate your own account.'))
-  const currentRole = await deps.repo.getMemberRole(asId(id))
-  if (currentRole === undefined) return err(domainError('NOT_FOUND', 'Member not found.'))
-  if (!mayManage(deps, currentRole)) return forbidden('You cannot manage this member.')
-  if (!mayManage(deps, access.role)) return forbidden('You cannot assign this role.')
+  const allowed = await roleChangeAllowed(deps, asId(id), access.role)
+  if (!allowed.ok) return allowed
   return deps.repo.updateMember(asId(id), {
     role: access.role,
     active: access.active,

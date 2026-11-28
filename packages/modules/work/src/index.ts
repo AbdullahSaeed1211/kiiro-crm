@@ -44,6 +44,22 @@ export {
   setTaskDates,
   updateTask,
 } from './commands/tasks'
+export type {
+  ClaimActivity,
+  LapsedLease,
+  LeaseSweepStore,
+  QueueCriteria,
+  QueuePage,
+  QueueRow,
+  TaskClaimWrite,
+  TaskCompletionRecord,
+  TaskCompletionWrite,
+} from './ports/queue'
+export { claimTask, heartbeatTask, releaseTask, taskQueue } from './commands/task-queue'
+export { finishTask } from './commands/task-finish'
+export { sweepLapsedLeases } from './commands/lease-sweep'
+export { PRIORITY_WEIGHT } from './domain/queue'
+export { claimTaskSchema, finishTaskSchema, releaseTaskSchema, taskQueueSchema } from './queue-schema'
 export { addTaskToTodayPlan, removeTaskFromTodayPlan } from './commands/task-day-plan'
 export { carryTaskToNextDay } from './commands/task-day-plan'
 export { setCurrentFocus } from './commands/current-focus'
@@ -85,3 +101,4 @@ export {
 export { playbookPlan, playbookSchema, playbooksSchema, type Playbook, type WonDeal } from './domain/playbooks'
 export { checkIn, checkOut, listAttendance, attendancePunchSchema, attendanceCheckoutSchema } from './attendance'
 export type { AttendanceRecord, AttendanceRepository, AttendanceDeps } from './attendance'
+export * from './guides'

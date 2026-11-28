@@ -1,6 +1,5 @@
-import { asId } from '@ops/kernel'
-import { completeTask } from '@ops/module-work'
-import { contractBody } from '../../../../../../server/api/contracts'
+import { finishTask } from '@ops/module-work'
+import { optionalJson } from '../../../../../../server/api/contracts-queue'
 import { apiRoute } from '../../../../../../server/api/http'
 import { workCommandDeps } from '@/server/container'
 
@@ -8,7 +7,6 @@ export const dynamic = 'force-dynamic'
 
 /** `tasks.complete` */
 export const POST = apiRoute<{ id: string }>(async ({ request, params, context }) => {
-  const body = await contractBody(request, 'tasks.complete')
-  if (!body.ok) return body
-  return completeTask(await workCommandDeps(context), asId(params.id), body.value.expectedUpdatedAt)
+  const body = await optionalJson(request)
+  return body.ok ? finishTask(await workCommandDeps(context), { ...body.value, taskId: params.id }) : body
 })

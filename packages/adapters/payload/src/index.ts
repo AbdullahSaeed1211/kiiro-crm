@@ -55,6 +55,7 @@ export {
   createInboundMailSink,
   createMailIntakePort,
   createMailStore,
+  createRecordAccess,
   createNotificationStore,
   runMonthlyDesignOrders,
   createTaskRepository,
@@ -63,10 +64,13 @@ export {
   type TaskPageQuery,
   type TaskPageResult,
 } from './repositories'
+export { createLeaseSweepStore } from './repositories/task-queue-store'
+export { listTaskRows } from './repositories/task-list-rows'
 export { createUnitOfWork, probeTransactions, type TransactionProbe } from './uow/unit-of-work'
 export { toWhere, withScope } from './where/to-where'
 export { installPagedFind } from './paged-find'
 export { createAttendanceRepository } from './repositories/attendance'
+export { createGuideRepository } from './repositories/guides'
 export { createPresenceRepository, type PresenceRow } from './repositories/presence-repository'
 export { insertUnique } from './repositories/unique-insert'
 export { createSystemVoiceRepository, createVoiceRepository } from './repositories/voice/repository'
@@ -88,3 +92,4 @@ export {
   type DemoEntry,
   type DemoStore,
 } from './demo-records'
+export { createOAuthStore } from './repositories/oauth-store'

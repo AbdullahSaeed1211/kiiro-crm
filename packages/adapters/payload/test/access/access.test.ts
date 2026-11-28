@@ -46,7 +46,9 @@ const STAFF_TASK_READ = {
     {
       and: [
         { ownerOnly: { not_equals: true } },
-        { or: [{ assignedById: { equals: 's1' } }, { watcherIds: { contains: 's1' } }] },
+        {
+          or: [{ assignedById: { equals: 's1' } }, { watcherIds: { contains: 's1' } }],
+        },
       ],
     },
   ],

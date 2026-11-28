@@ -12,6 +12,8 @@ import { taskDayPlanMethods } from './task-day-plan-repository'
 import { currentFocusMethods } from './current-focus-repository'
 import { projectData, taskData, projectPatchData, taskPatchData } from './task-write-data'
 import { activityData, transitionData } from './stage-codecs'
+import { addTaskActivities } from './task-claim-history'
+import { queueMethods } from './task-queue-store'
 import {
   taskPage,
   taskPageWithNullsLast,
@@ -218,10 +220,13 @@ function moveMethods(req: PayloadRequest): Pick<Repository, 'saveTaskMove'> {
             stageEnteredAt: input.stageEnteredAt,
             rank: input.rank,
             completedAt: input.completedAt,
+            // Finishing a task ends its queue claim.
+            ...(input.completedAt === null ? {} : { claimedAt: null, leaseExpiresAt: null }),
           },
         })
         if (doc === undefined) return undefined
         await createAsSystem(req, COLLECTIONS.stageTransitions, transitionData(input.transition))
+        await addTaskActivities(req, input.taskId, input.activities ?? [])
         return mapTask(req, doc)
       }),
   }
@@ -239,6 +244,7 @@ export function createTaskRepository(req: PayloadRequest): Repository {
     ...currentFocusMethods(req),
     ...projectMethods(req),
     ...moveMethods(req),
+    ...queueMethods(req),
     ...agencyWorkMethods(req),
     ...workArchiveAccess(req),
   }

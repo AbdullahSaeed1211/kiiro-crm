@@ -73,6 +73,10 @@ export function toTaskRecord(doc: Doc): TaskRecord | undefined {
     projectId: idOf(fieldOf(doc, FIELDS.project)) ?? null,
     relatedType: textOf(doc, 'relatedType') ?? null,
     relatedId: idOf(fieldOf(doc, 'relatedId')) ?? null,
+    completedAt: numberOf(doc, 'completedAt'),
+    claimedAt: numberOf(doc, 'claimedAt'),
+    leaseExpiresAt: numberOf(doc, 'leaseExpiresAt'),
+    repeat: repeatOf(doc),
   }
 }
 

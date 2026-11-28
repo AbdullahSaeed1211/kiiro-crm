@@ -1,6 +1,6 @@
 import { COLLECTIONS, FIELDS } from '../contracts/names'
 import { resolveActor } from '../access/actor'
-import { APIError, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type NumberField } from 'payload'
 import {
   ADMIN_GROUPS,
   customDataField,
@@ -17,6 +17,8 @@ import {
 import { PROJECT_DESCRIPTION_MAX } from './projects'
 import { PRIORITY_VALUES, TASK_REPEAT_VALUES } from './values'
 import { workProfileAllows, type Actor } from '@ops/platform'
+import { PRIORITY_WEIGHT } from '@ops/module-work'
+import { oneOf } from '../repositories/documents'
 
 const TASK_TITLE_MAX = 300
 
@@ -260,6 +262,20 @@ const enforceTaskProfile: CollectionBeforeChangeHook = async ({ data, originalDo
   return next
 }
 
+// Read only outside the claim commands, whose conditional writes skip field access.
+const claimField = (field: NumberField): NumberField => ({
+  ...field,
+  access: { create: () => false, update: () => false },
+  admin: { ...field.admin, readOnly: true },
+})
+
+const syncPriorityWeight: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const next = record(data)
+  const priority = oneOf(PRIORITY_VALUES, effective(next, record(originalDoc), 'priority')) ?? 'none'
+  next['priorityWeight'] = PRIORITY_WEIGHT[priority]
+  return next
+}
+
 /** Task records (spec §10.2); board order is `(rank, id)` within a project stage (decision D-29). */
 export const tasksCollection = spikeCollection({
   trash: true,
@@ -299,8 +315,13 @@ export const tasksCollection = spikeCollection({
     epochMs('startAt'),
     epochMs('dueAt', { index: true }),
     epochMs('completedAt'),
+    // Queue claims are written only by the claim commands' conditional writes.
+    claimField(epochMs('claimedAt')),
+    claimField(epochMs('leaseExpiresAt', { index: true })),
+    // Derived from priority so the queue sorts urgent first in the database.
+    { name: 'priorityWeight', type: 'number', index: true, admin: { hidden: true } },
     customDataField(),
   ],
   indexes: [{ fields: [FIELDS.project, 'stageId', 'rank'] }, { fields: ['relatedType', 'relatedId'] }],
-  hooks: { beforeChange: [enforceTaskProfile, enforceTaskResponsibility] },
+  hooks: { beforeChange: [enforceTaskProfile, enforceTaskResponsibility, syncPriorityWeight] },
 })

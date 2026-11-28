@@ -46,6 +46,7 @@ export async function addActivityIfAbsent(payload: Payload, input: ActivityInput
       recordId: input.record.id,
       verb: input.verb,
       data: { messageId: input.messageId },
+      ...(input.actorId === undefined ? {} : { actor: input.actorId }),
       occurredAt: input.occurredAt,
     },
     depth: 0,

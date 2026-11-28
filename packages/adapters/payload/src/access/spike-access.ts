@@ -24,13 +24,29 @@ function scopedRecord(recordType: string): CollectionAccess {
   }
 }
 
+// Read-only pool (spec §10.2), for agent members only: a task with no project and no group that nobody holds, or that is held under a queue lease.
+const POOL_TASK: Where = {
+  and: [
+    { project: { exists: false } },
+    { group: { exists: false } },
+    { or: [{ primaryAssigneeId: { exists: false } }, { leaseExpiresAt: { exists: true } }] },
+  ],
+}
+
+const poolExtras = (req: Parameters<Access>[0]['req']): Where[] =>
+  (req.user as { kind?: unknown } | null)?.kind === 'agent' ? [POOL_TASK] : []
+
 async function taskReadAccess(args: Parameters<Access>[0]): Promise<boolean | Where> {
   const base = await scoped(RECORD_TYPES.tasks)(args)
   const actor = await resolveActor(args.req)
   if (!actor?.active) return false
   if (isManagerUp(actor)) return base
   if (!workProfileAllows(actor, { type: RECORD_TYPES.tasks })) return false
-  const extras: Where[] = [{ assignedById: { equals: actor.id } }, { watcherIds: { contains: actor.id } }]
+  const extras: Where[] = [
+    { assignedById: { equals: actor.id } },
+    { watcherIds: { contains: actor.id } },
+    ...poolExtras(args.req),
+  ]
   const profile: Where[] = [{ ownerOnly: { not_equals: true } }]
   if (actor.workProfile === 'sales')
     profile.push(
@@ -191,6 +207,8 @@ export const SPIKE_ACCESS: Readonly<Record<SpikeCollectionSlug, CollectionAccess
     read: allow((actor) => isManagerUp(actor) || { user: { equals: actor.id } }),
     ...systemWrites,
   },
+  // Guides are written only through guide commands, which keep version history.
+  [COLLECTIONS.guides]: { read: anyActive, ...systemWrites },
   [COLLECTIONS.attendance]: {
     read: allow((actor) => isManagerUp(actor) || { user: { equals: actor.id } }),
     ...systemWrites,
@@ -211,6 +229,9 @@ export const SPIKE_ACCESS: Readonly<Record<SpikeCollectionSlug, CollectionAccess
   [COLLECTIONS.voiceDevices]: { read: ownerOnly, ...systemWrites },
   [COLLECTIONS.voiceEvents]: { read: managerUp, ...systemWrites },
   [COLLECTIONS.voiceOperations]: { read: managerUp, ...systemWrites },
+  // Token hashes never leave the server: OAuth rows are read and written only by system work.
+  [COLLECTIONS.oauthClients]: { read: systemOnly, ...systemWrites },
+  [COLLECTIONS.oauthGrants]: { read: systemOnly, ...systemWrites },
 }
 
 /** Access for the settings global: every active user reads, only owners update. */

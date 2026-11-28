@@ -3,7 +3,13 @@ import { authHooks } from '../../hooks/auth/auth'
 import { canUseAdmin } from '../../access/spike-access'
 import { ADMIN_GROUPS } from '../fields'
 import { peopleAccess, userFieldRead } from './access'
-import { INVITATION_STATUS_VALUES, PEOPLE_COLLECTIONS, PEOPLE_ROLE_VALUES, WORK_PROFILE_VALUES } from './values'
+import {
+  INVITATION_STATUS_VALUES,
+  MEMBER_KIND_VALUES,
+  PEOPLE_COLLECTIONS,
+  PEOPLE_ROLE_VALUES,
+  WORK_PROFILE_VALUES,
+} from './values'
 import { resetPasswordEmailHtml } from './reset-password-email'
 
 /** Nobody reads or writes these through the API; the sign-in and Profile code use the Local API with `overrideAccess`. */
@@ -85,6 +91,17 @@ export const peopleUsersCollection: CollectionConfig = {
         access: { read: userFieldRead('role') },
       },
       { name: 'active', type: 'checkbox', defaultValue: true, index: true, access: { read: userFieldRead('active') } },
+      // human members sign in with a password; agents only with API tokens. Set once at creation.
+      {
+        name: 'kind',
+        type: 'select',
+        options: [...MEMBER_KIND_VALUES],
+        defaultValue: 'human',
+        required: true,
+        index: true,
+        access: { update: () => false },
+      },
+      text('description', { maxLength: 300 }),
       relation('groups', PEOPLE_COLLECTIONS.groups, { hasMany: true, access: { read: userFieldRead('groups') } }),
       relation('reportsTo', PEOPLE_COLLECTIONS.users, { access: { read: userFieldRead('reportsTo') } }),
       ...twoFactorFields,

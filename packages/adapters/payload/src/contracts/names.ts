@@ -42,6 +42,9 @@ export const COLLECTIONS = {
   voiceDevices: 'voiceDevices',
   voiceEvents: 'voiceEvents',
   voiceOperations: 'voiceOperations',
+  guides: 'guides',
+  oauthClients: 'oauthClients',
+  oauthGrants: 'oauthGrants',
 } as const
 
 /** One of the spike collection slugs. */

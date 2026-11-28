@@ -25,6 +25,11 @@ export interface TaskRecord {
   readonly projectId: Id | null
   readonly relatedType: string | null
   readonly relatedId: Id | null
+  // Set while a person or agent holds the task from the queue.
+  readonly completedAt?: number | null
+  readonly claimedAt?: number | null
+  readonly leaseExpiresAt?: number | null
+  readonly repeat?: string
 }
 
 /** Input of `saveDates`. */
