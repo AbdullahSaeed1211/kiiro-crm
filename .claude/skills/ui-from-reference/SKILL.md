@@ -23,8 +23,8 @@ using any of them.
     vendored code — follow that same convention (keep `LICENSE`+`NOTICE` next to any
     newly vendored Apache-2.0 code) if vendoring more of it. Inbox UI reuse only;
     exclude AI-agent features per the README's allowed-use column.
-- **Behaviour reference only — re-implement, do not copy — until ADR-0003 says
-  otherwise**:
+- **Behaviour reference only — re-implement, do not copy; their licences are
+  stricter than our MIT licence (ADR-0003)**:
   - `references/twenty` **outside** `packages/twenty-ui` — e.g.
     `packages/twenty-front` has no package-level license override and inherits the
     repo's AGPL-3.0 (per `references/README.md`). This includes `ViewBar.tsx`,
