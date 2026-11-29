@@ -67,6 +67,7 @@ function toLink(doc: Doc): PortalLink | undefined {
   return {
     ...keys,
     email: textOf(doc, 'email') ?? '',
+    scope: textOf(doc, 'scope') === 'approvals' ? 'approvals' : 'full',
     revokedAt: numberOf(doc, 'revokedAt'),
     lastOpenedAt: numberOf(doc, 'lastOpenedAt'),
     createdById: idOf(fieldOf(doc, 'createdBy')) ?? asId(''),
@@ -92,6 +93,7 @@ export function createPortalLinkStore(req: PayloadRequest): PortalLinkStore {
         organization: input.organizationId,
         contact: input.contactId,
         email: input.email,
+        scope: input.scope,
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
         createdBy: input.createdById,

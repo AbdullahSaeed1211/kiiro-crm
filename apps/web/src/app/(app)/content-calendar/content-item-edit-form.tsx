@@ -7,6 +7,7 @@ import { DateField } from '@ops/ui/composites/DateField'
 import { DialogDescription, DialogFooter, DialogTitle } from '@ops/ui/components/ui/dialog'
 import type { SubmitEvent } from 'react'
 import type { AgencyWorkCopy } from '../../../i18n/agency-work-copy'
+import { ApprovalThreadToggle } from '../approval-thread'
 import { formatDate } from '../../../i18n/format'
 import type { ContentItem } from './content-calendar-pieces'
 
@@ -78,6 +79,7 @@ export function ContentItemEditForm({
           </Button>
         </DialogFooter>
       </form>
+      <ApprovalThreadToggle subject="content" subjectId={item.id} />
     </>
   )
 }

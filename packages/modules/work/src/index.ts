@@ -33,7 +33,25 @@ export {
 } from './commands/projects'
 export { configureProjectMonthlyDesign } from './commands/monthly-design'
 export { createDeliverable, respondToDeliverable } from './commands/agency-work'
-export { answerDeliverableAsClient, listClientDeliverables, prepareApprovalSend } from './commands/client-approval'
+export {
+  answerDeliverableAsClient,
+  findClientFile,
+  listClientDeliverables,
+  prepareApprovalSend,
+} from './commands/client-approval'
+export {
+  listApprovalComments,
+  postApprovalComment,
+  postClientComment,
+  type ApprovalCommentDeps,
+} from './commands/approval-comments'
+export type {
+  ApprovalComment,
+  ApprovalCommentStore,
+  ApprovalSubject,
+  ClientCommentEvent,
+  NewApprovalComment,
+} from './ports/approval-comments'
 export {
   answerContentAsClient,
   approveContentBatchAsClient,
@@ -47,7 +65,9 @@ export type {
   ClientApprovalDeps,
   ClientApprovalProject,
   ClientApprovalStore,
+  ClientAttachment,
   ClientContentItem,
+  ClientFile,
   ClientDeliverable,
 } from './ports/client-approval'
 export { createContentItem, updateContentItem, listContentItems } from './commands/content-items'
@@ -122,6 +142,7 @@ export {
   sendForApprovalSchema,
   updateTaskSchema,
 } from './schema'
+export { approvalCommentBodySchema, clientCommentSchema } from './comment-schema'
 export { projectExportTable, taskExportTable, type WorkExportLookups } from './domain/export'
 export { listPlaybooks, replacePlaybooks, type PlaybookDeps, type PlaybookStore } from './commands/playbooks'
 export { playbookPlan, playbookSchema, playbooksSchema, type Playbook, type WonDeal } from './domain/playbooks'

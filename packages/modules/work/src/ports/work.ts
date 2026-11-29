@@ -59,6 +59,8 @@ export interface DeliverableRecord {
   readonly title: string
   readonly ownerId: Id
   readonly status: DeliverableStatus
+  /** What the client is looking at, in plain text; shown in the portal. */
+  readonly description: string | null
   readonly linkUrl: string | null
   readonly attachmentId: Id | null
   readonly sentAt: number | null

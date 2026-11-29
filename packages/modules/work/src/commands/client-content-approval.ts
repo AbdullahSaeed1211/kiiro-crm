@@ -2,6 +2,7 @@ import { asId, domainError, err, invalidInput, ok, type Id } from '@ops/kernel'
 import type { ClientAnswerer, ClientApprovalDeps, ClientContentItem } from '../ports/client-approval'
 import type { ContentItemRecord, WorkDeps, WorkResult } from '../ports/work'
 import { answerContentSchema, approveContentBatchSchema, sendContentApprovalSchema } from '../schema'
+import { recordNoteAsComment, withComments } from './approval-comments'
 import { conflict, editableProject, FIELD_CHANGED, notFound, nullableText, PROJECT_RECORD } from './agency-work-support'
 import {
   ALREADY_ANSWERED,
@@ -17,8 +18,11 @@ type Answer = ReturnType<typeof answerContentSchema.parse>
 type Found = NonNullable<Awaited<ReturnType<ClientApprovalDeps['store']['findContent']>>>
 
 /** What a client sees for their company: content items that were sent, with their answers. */
-export function listClientContent(deps: ClientApprovalDeps, organizationId: Id): Promise<readonly ClientContentItem[]> {
-  return deps.store.listContentForOrganization(organizationId)
+export async function listClientContent(
+  deps: ClientApprovalDeps,
+  organizationId: Id,
+): Promise<readonly ClientContentItem[]> {
+  return withComments(deps, 'content', await deps.store.listContentForOrganization(organizationId))
 }
 
 function refusal(item: ContentItemRecord, answer: Pick<Answer, 'version'>): WorkResult<never> | undefined {
@@ -43,7 +47,9 @@ async function saveAnswer(
     activity: answerActivity('content', found.item, { status, note, version: answer.version, who }),
     occurredAt: now,
   })
-  return saved === undefined ? err(domainError('CONFLICT', ALREADY_ANSWERED)) : ok(saved)
+  if (saved === undefined) return err(domainError('CONFLICT', ALREADY_ANSWERED))
+  await recordNoteAsComment(deps, { subject: 'content', item: saved, who, note })
+  return ok(saved)
 }
 
 async function answerOne(

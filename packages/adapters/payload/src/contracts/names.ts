@@ -35,6 +35,7 @@ export const COLLECTIONS = {
   scheduleItems: 'scheduleItems',
   deliverables: 'deliverables',
   contentItems: 'contentItems',
+  approvalComments: 'approvalComments',
   voiceSettings: 'voiceSettings',
   voiceNumbers: 'voiceNumbers',
   voiceCalls: 'voiceCalls',

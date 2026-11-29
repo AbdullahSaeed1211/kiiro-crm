@@ -8,6 +8,7 @@ export interface PortalLink {
   readonly organizationId: Id
   readonly contactId: Id
   readonly email: string
+  readonly scope: PortalScope
   /** SHA-256 of the token; the token itself is shown once and never stored. */
   readonly tokenHash: string
   readonly expiresAt: number
@@ -17,6 +18,9 @@ export interface PortalLink {
   readonly createdAt: number
 }
 
+/** What a link opens: the whole portal, or only the work waiting for the client's approval. */
+export type PortalScope = 'full' | 'approvals'
+
 export type PortalLinkState = 'active' | 'expired' | 'revoked'
 
 /** A portal link without its token hash. */
@@ -25,6 +29,7 @@ export interface PortalLinkSummary {
   readonly organizationId: Id
   readonly contactId: Id
   readonly email: string
+  readonly scope: PortalScope
   readonly state: PortalLinkState
   readonly expiresAt: number
   readonly lastOpenedAt: number | null

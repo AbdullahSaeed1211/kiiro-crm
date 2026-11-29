@@ -1,8 +1,9 @@
 import { asId, domainError, err, invalidInput, ok, type Id } from '@ops/kernel'
-import type { ClientAnswerer, ClientApprovalDeps, ClientDeliverable } from '../ports/client-approval'
+import type { ClientAnswerer, ClientApprovalDeps, ClientDeliverable, ClientFile } from '../ports/client-approval'
 import type { DeliverableRecord, WorkDeps, WorkResult } from '../ports/work'
 import { answerDeliverableSchema, sendForApprovalSchema } from '../schema'
 import { isLegalDeliverableResponse } from './agency-work'
+import { recordNoteAsComment, withComments } from './approval-comments'
 import { editableProject, notFound, nullableText } from './agency-work-support'
 import {
   ALREADY_ANSWERED,
@@ -17,11 +18,21 @@ import {
 type Answer = ReturnType<typeof answerDeliverableSchema.parse>
 
 /** What a client sees for their company: deliverables that were sent, with their answers. */
-export function listClientDeliverables(
+export async function listClientDeliverables(
   deps: ClientApprovalDeps,
   organizationId: Id,
 ): Promise<readonly ClientDeliverable[]> {
-  return deps.store.listForOrganization(organizationId)
+  return withComments(deps, 'deliverable', await deps.store.listForOrganization(organizationId))
+}
+
+/** A file attached to something the client's company can see, or not found for any other id. */
+export async function findClientFile(
+  deps: ClientApprovalDeps,
+  organizationId: Id,
+  attachmentId: string,
+): Promise<WorkResult<ClientFile>> {
+  const file = await deps.store.findFile(organizationId, asId(attachmentId))
+  return file === undefined ? notFound('File') : ok(file)
 }
 
 function refusal(deliverable: DeliverableRecord, answer: Answer): WorkResult<never> | undefined {
@@ -30,6 +41,27 @@ function refusal(deliverable: DeliverableRecord, answer: Answer): WorkResult<nev
     return err(domainError('CONFLICT', ALREADY_ANSWERED))
   if (deliverable.updatedAt !== answer.version) return err(domainError('CONFLICT', OUT_OF_DATE))
   return undefined
+}
+
+type Found = NonNullable<Awaited<ReturnType<ClientApprovalDeps['store']['find']>>>
+
+async function saveAnswer(
+  deps: ClientApprovalDeps,
+  input: { readonly who: ClientAnswerer; readonly found: Found; readonly answer: Answer },
+): Promise<WorkResult<DeliverableRecord>> {
+  const { who, found, answer } = input
+  const status = DECISION_STATUS[answer.decision]
+  const now = deps.clock.now()
+  const note = nullableText(answer.note)
+  const saved = await deps.store.save({
+    record: found.deliverable,
+    patch: { status, respondedAt: now, respondedBy: null, respondedByContactId: who.contactId, responseNote: note },
+    activity: answerActivity('deliverable', found.deliverable, { status, note, version: answer.version, who }),
+    occurredAt: now,
+  })
+  if (saved === undefined) return err(domainError('CONFLICT', ALREADY_ANSWERED))
+  await recordNoteAsComment(deps, { subject: 'deliverable', item: saved, who, note })
+  return ok(saved)
 }
 
 /**
@@ -50,27 +82,19 @@ export async function answerDeliverableAsClient(
   if (found === undefined) return notFound('Deliverable')
   const refused = refusal(found.deliverable, parsed.data)
   if (refused !== undefined) return refused
-  const status = DECISION_STATUS[parsed.data.decision]
-  const now = deps.clock.now()
-  const note = nullableText(parsed.data.note)
-  const saved = await deps.store.save({
-    record: found.deliverable,
-    patch: { status, respondedAt: now, respondedBy: null, respondedByContactId: who.contactId, responseNote: note },
-    activity: answerActivity('deliverable', found.deliverable, { status, note, version: parsed.data.version, who }),
-    occurredAt: now,
-  })
-  if (saved === undefined) return err(domainError('CONFLICT', ALREADY_ANSWERED))
+  const saved = await saveAnswer(deps, { who, found, answer: parsed.data })
+  if (!saved.ok) return saved
   await notifySafely(deps, {
     kind: 'deliverable',
-    subjectId: saved.id,
-    title: saved.title,
-    version: saved.updatedAt,
+    subjectId: saved.value.id,
+    title: saved.value.title,
+    version: saved.value.updatedAt,
     count: 1,
     project: found.project,
     decision: parsed.data.decision,
-    recipientIds: responsibleIds(found.project.ownerId, saved.ownerId),
+    recipientIds: responsibleIds(found.project.ownerId, saved.value.ownerId),
   })
-  return ok(saved)
+  return saved
 }
 
 /** What staff may send: the deliverable, once the actor may update its project, and only when it can move to sent. */

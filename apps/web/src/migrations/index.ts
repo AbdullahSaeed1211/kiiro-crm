@@ -7,6 +7,7 @@ import * as migration_20261129_090000_task_request_key from './20261129_090000_t
 import * as migration_20261129_100000_send_approval from './20261129_100000_send_approval';
 import * as migration_20261129_110000_deliverable_portal_response from './20261129_110000_deliverable_portal_response';
 import * as migration_20261129_120000_notification_and_job_hygiene from './20261129_120000_notification_and_job_hygiene';
+import * as migration_20261129_130000_approval_comments from './20261129_130000_approval_comments';
 import * as migration_20260913_192616_m2_crm from './20260913_192616_m2_crm';
 import * as migration_20260914_101142_m3_completion from './20260914_101142_m3_completion';
 import * as migration_20260914_160000_brand_assets from './20260914_160000_brand_assets';
@@ -216,4 +217,5 @@ export const migrations = [
   { up: migration_20261129_100000_send_approval.up, down: migration_20261129_100000_send_approval.down, name: '20261129_100000_send_approval' },
   { up: migration_20261129_110000_deliverable_portal_response.up, down: migration_20261129_110000_deliverable_portal_response.down, name: '20261129_110000_deliverable_portal_response' },
   { up: migration_20261129_120000_notification_and_job_hygiene.up, down: migration_20261129_120000_notification_and_job_hygiene.down, name: '20261129_120000_notification_and_job_hygiene' },
+  { up: migration_20261129_130000_approval_comments.up, down: migration_20261129_130000_approval_comments.down, name: '20261129_130000_approval_comments' },
 ];

@@ -107,6 +107,7 @@ export interface Config {
     callLogs: CallLog;
     deliverables: Deliverable;
     contentItems: ContentItem;
+    approvalComments: ApprovalComment;
     scheduleItems: ScheduleItem;
     voiceSettings: VoiceSetting;
     voiceNumbers: VoiceNumber;
@@ -164,6 +165,7 @@ export interface Config {
     callLogs: CallLogsSelect<false> | CallLogsSelect<true>;
     deliverables: DeliverablesSelect<false> | DeliverablesSelect<true>;
     contentItems: ContentItemsSelect<false> | ContentItemsSelect<true>;
+    approvalComments: ApprovalCommentsSelect<false> | ApprovalCommentsSelect<true>;
     scheduleItems: ScheduleItemsSelect<false> | ScheduleItemsSelect<true>;
     voiceSettings: VoiceSettingsSelect<false> | VoiceSettingsSelect<true>;
     voiceNumbers: VoiceNumbersSelect<false> | VoiceNumbersSelect<true>;
@@ -1323,6 +1325,7 @@ export interface PortalLink {
   organization: string | Organization;
   contact: string | Contact;
   email: string;
+  scope: 'full' | 'approvals';
   tokenHash: string;
   /**
    * UTC time in milliseconds since 1970-01-01
@@ -1395,6 +1398,7 @@ export interface Deliverable {
   title: string;
   owner: string | User;
   status: 'draft' | 'sent_to_client' | 'approved' | 'changes_requested';
+  description?: string | null;
   linkUrl?: string | null;
   attachment?: (string | null) | Attachment;
   /**
@@ -1437,6 +1441,27 @@ export interface ContentItem {
   respondedAt?: number | null;
   respondedByContact?: (string | null) | Contact;
   responseNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "approvalComments".
+ */
+export interface ApprovalComment {
+  id: string;
+  project: string | Project;
+  subjectType: 'deliverable' | 'content';
+  subjectId: string;
+  side: 'client' | 'staff';
+  authorUser?: (string | null) | User;
+  authorContact?: (string | null) | Contact;
+  authorName: string;
+  body: string;
+  /**
+   * UTC time in milliseconds since 1970-01-01
+   */
+  occurredAt: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -2427,6 +2452,7 @@ export interface PortalLinksSelect<T extends boolean = true> {
   organization?: T;
   contact?: T;
   email?: T;
+  scope?: T;
   tokenHash?: T;
   expiresAt?: T;
   revokedAt?: T;
@@ -2476,6 +2502,7 @@ export interface DeliverablesSelect<T extends boolean = true> {
   title?: T;
   owner?: T;
   status?: T;
+  description?: T;
   linkUrl?: T;
   attachment?: T;
   sentAt?: T;
@@ -2502,6 +2529,23 @@ export interface ContentItemsSelect<T extends boolean = true> {
   respondedAt?: T;
   respondedByContact?: T;
   responseNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "approvalComments_select".
+ */
+export interface ApprovalCommentsSelect<T extends boolean = true> {
+  project?: T;
+  subjectType?: T;
+  subjectId?: T;
+  side?: T;
+  authorUser?: T;
+  authorContact?: T;
+  authorName?: T;
+  body?: T;
+  occurredAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

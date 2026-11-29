@@ -73,6 +73,7 @@ async function createDeliverableRecord(
     const result = await createDeliverable({
       projectId: input.projectId,
       title: input.title,
+      description: input.description,
       linkUrl: input.linkUrl,
       ...(attachmentId === undefined ? {} : { attachmentId }),
     })

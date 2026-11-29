@@ -131,5 +131,80 @@ test('a second answer to the same deliverable is refused', async ({ page, browse
   // The second tab still shows the old version with its buttons; the refusal reloads it onto the one recorded answer.
   await cardOf(second, title).getByRole('button', { name: 'Approve' }).click()
   await expect(cardOf(second, title).getByText('Approved', { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(cardOf(second, title).getByRole('button')).toHaveCount(0)
+  await expect(cardOf(second, title).getByRole('button', { name: /Approve|Request changes/ })).toHaveCount(0)
+})
+
+/** A 1x1 PNG, enough for the portal to show an inline image. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+/** A deliverable with a description, a preview link and an image, already with the client. */
+async function previewDeliverable(request: APIRequestContext, setup: Setup, title: string): Promise<string> {
+  const upload = await request.post('/api/v1/files', {
+    headers: sameOrigin(),
+    multipart: {
+      recordType: 'project',
+      recordId: setup.projectId,
+      file: { name: 'proof.png', mimeType: 'image/png', buffer: PNG },
+    },
+  })
+  const attachmentId = ((await upload.json()) as { data: { id: string } }).data.id
+  const created = await request.post(`/api/v1/projects/${setup.projectId}/deliverables`, {
+    headers: sameOrigin(),
+    data: { title, description: 'Option A is the blue one.', linkUrl: 'https://example.test/proof', attachmentId },
+  })
+  const record = ((await created.json()) as { data: { id: string; updatedAt: number } }).data
+  const sent = await request.post(`/api/v1/deliverables/${record.id}/response`, {
+    headers: sameOrigin(),
+    data: { expectedUpdatedAt: record.updatedAt, status: 'sent_to_client' },
+  })
+  expect(sent.status()).toBe(200)
+  return record.id
+}
+
+async function expectPreview(portal: Page, title: string): Promise<void> {
+  const card = cardOf(portal, title)
+  await expect(card.getByText('Option A is the blue one.')).toBeVisible()
+  const open = card.getByRole('link', { name: 'Open', exact: true })
+  await expect(open).toHaveAttribute('href', 'https://example.test/proof')
+  await expect(open).toHaveAttribute('target', '_blank')
+  await expect(open).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(card.getByRole('img', { name: 'proof.png' })).toBeVisible()
+}
+
+async function clientComments(portal: Page, title: string): Promise<void> {
+  const card = cardOf(portal, title)
+  await card.getByLabel('Add a comment').fill('<b>Looks good</b>\nSecond line')
+  await card.getByRole('button', { name: 'Post comment' }).click()
+  // Markup stays text.
+  await expect(card.getByText('<b>Looks good</b>')).toBeVisible({ timeout: 30_000 })
+  await expect(card.locator('b')).toHaveCount(0)
+}
+
+test('a client sees the description, the Open button and the image, and comments with the team', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000)
+  await signInAs(page, 'owner')
+  const setup = await findSetup(page.request)
+  const title = `Acme preview ${String(Date.now())}`
+  const id = await previewDeliverable(page.request, setup, title)
+  const portal = await openPortal(browser, await createPortalLink(page, setup.organizationId))
+  await expectPreview(portal, title)
+  await clientComments(portal, title)
+
+  const listed = await page.request.get(`/api/v1/deliverables/${id}/comments`, { headers: sameOrigin() })
+  const comments = ((await listed.json()) as { data: { comments: { side: string; body: string }[] } }).data.comments
+  expect(comments).toMatchObject([{ side: 'client', body: '<b>Looks good</b>\nSecond line' }])
+
+  const staff = await page.request.post(`/api/v1/deliverables/${id}/comments`, {
+    headers: sameOrigin(),
+    data: { body: 'Thanks, updating now.' },
+  })
+  expect(staff.status()).toBe(201)
+  await portal.reload({ waitUntil: 'networkidle' })
+  await expect(cardOf(portal, title).getByText('Thanks, updating now.')).toBeVisible()
 })

@@ -3,7 +3,11 @@ import type {
   ClientAnswerEvent,
   ClientApprovalDeps,
   ClientApprovalProject,
+  ApprovalComment,
+  ApprovalCommentStore,
   ClientApprovalStore,
+  ClientCommentEvent,
+  ClientFile,
   ContentItemRecord,
   DeliverableRecord,
 } from '../src'
@@ -21,6 +25,7 @@ const deliverable = (extra: Partial<DeliverableRecord> = {}): DeliverableRecord 
   title: 'Logo',
   ownerId: asId('staff'),
   status: 'sent_to_client',
+  description: null,
   linkUrl: null,
   attachmentId: null,
   sentAt: 5,
@@ -66,20 +71,55 @@ const projectFor = (projectId: Id) => (projectId === project.id ? project : othe
 const inOrganization = (organizationId: Id, record: { projectId: Id } | undefined): boolean =>
   record !== undefined && organizationOf(record.projectId) === organizationId
 
+export const PHOTO: ClientFile = {
+  id: asId('a1'),
+  name: 'logo.png',
+  mime: 'image/png',
+  sizeBytes: 12,
+  storageKey: 'k1',
+}
+
+/** An in-memory thread store; each add also records the activity it was given. */
+function memoryComments(activity: Record<string, unknown>[], comments: ApprovalComment[]): ApprovalCommentStore {
+  return {
+    list: (subject, ids) =>
+      Promise.resolve(comments.filter((row) => row.subject === subject && ids.includes(row.subjectId))),
+    add: ({ comment, activity: entry }) => {
+      const saved: ApprovalComment = {
+        id: asId(`m${String(comments.length + 1)}`),
+        subject: comment.subject,
+        subjectId: comment.subjectId,
+        projectId: comment.projectId,
+        side: comment.side,
+        authorName: comment.authorName,
+        body: comment.body,
+        createdAt: comment.createdAt,
+      }
+      comments.push(saved)
+      if (entry !== null) activity.push(entry)
+      return Promise.resolve(saved)
+    },
+  }
+}
+
 export interface Memory {
   readonly deps: ClientApprovalDeps
   readonly deliverables: Map<Id, DeliverableRecord>
   readonly content: Map<Id, ContentItemRecord>
   readonly activity: Record<string, unknown>[]
   readonly events: ClientAnswerEvent[]
+  readonly comments: ApprovalComment[]
+  readonly commentEvents: ClientCommentEvent[]
 }
 
-export function memoryApproval(options: { readonly allowed?: boolean } = {}): Memory {
-  const deliverables = new Map<Id, DeliverableRecord>([[asId('d1'), deliverable()]])
-  const content = new Map<Id, ContentItemRecord>([[asId('c1'), contentItem()]])
-  const activity: Record<string, unknown>[] = []
-  const events: ClientAnswerEvent[] = []
-  const store: ClientApprovalStore = {
+interface Rows {
+  readonly deliverables: Map<Id, DeliverableRecord>
+  readonly content: Map<Id, ContentItemRecord>
+  readonly activity: Record<string, unknown>[]
+}
+
+function memoryStore({ deliverables, content, activity }: Rows): ClientApprovalStore {
+  return {
     listForOrganization: () => Promise.resolve([]),
     listContentForOrganization: () => Promise.resolve([]),
     find: (organizationId, id) => {
@@ -97,22 +137,56 @@ export function memoryApproval(options: { readonly allowed?: boolean } = {}): Me
       if (saved !== undefined) activity.push(input.activity)
       return Promise.resolve(saved)
     },
+    findFile: (organizationId, id) => {
+      const carried = [...deliverables.values()].some(
+        (row) => row.attachmentId === id && row.status !== 'draft' && inOrganization(organizationId, row),
+      )
+      return Promise.resolve(carried && id === PHOTO.id ? PHOTO : undefined)
+    },
     saveContent: (input) => {
       const saved = cas(content, input)
       if (saved !== undefined) activity.push(input.activity)
       return Promise.resolve(saved)
     },
   }
+}
+
+/** Changes the one stored deliverable, so a test can make it a draft or give it a file. */
+export function patchDeliverable(memory: Memory, patch: Partial<DeliverableRecord>): void {
+  const id = asId('d1')
+  memory.deliverables.set(id, { ...deliverable(), ...memory.deliverables.get(id), ...patch })
+}
+
+/** Changes the one stored content item. */
+export function patchContent(memory: Memory, patch: Partial<ContentItemRecord>): void {
+  const id = asId('c1')
+  memory.content.set(id, { ...contentItem(), ...memory.content.get(id), ...patch })
+}
+
+export function memoryApproval(options: { readonly allowed?: boolean } = {}): Memory {
+  const rows: Rows = {
+    deliverables: new Map<Id, DeliverableRecord>([[asId('d1'), deliverable()]]),
+    content: new Map<Id, ContentItemRecord>([[asId('c1'), contentItem()]]),
+    activity: [],
+  }
+  const events: ClientAnswerEvent[] = []
+  const comments: ApprovalComment[] = []
+  const commentEvents: ClientCommentEvent[] = []
   const deps: ClientApprovalDeps = {
-    store,
+    store: memoryStore(rows),
+    comments: memoryComments(rows.activity, comments),
     clock: { now: () => 50 },
     allow: () => ({ allowed: options.allowed ?? true, retryAfterSeconds: 42 }),
     notify: (event) => {
       events.push(event)
       return Promise.resolve()
     },
+    notifyComment: (event) => {
+      commentEvents.push(event)
+      return Promise.resolve()
+    },
   }
-  return { deps, deliverables, content, activity, events }
+  return { deps, ...rows, events, comments, commentEvents }
 }
 
 export const who = (organizationId: Id = ACME) => ({

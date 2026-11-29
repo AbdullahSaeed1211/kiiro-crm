@@ -200,6 +200,7 @@ export const SPIKE_ACCESS: Readonly<Record<SpikeCollectionSlug, CollectionAccess
   [COLLECTIONS.scheduleItems]: { read: personalScheduleRead, ...systemWrites },
   [COLLECTIONS.deliverables]: { read: managerUp, ...systemWrites },
   [COLLECTIONS.contentItems]: { read: managerUp, ...systemWrites },
+  [COLLECTIONS.approvalComments]: { read: managerUp, ...systemWrites },
   [COLLECTIONS.auditEvents]: { read: managerUp, ...systemWrites },
   [COLLECTIONS.portalLinks]: { read: managerUp, ...systemWrites },
   [COLLECTIONS.webhookDeliveries]: { read: ownerOnly, ...systemWrites },

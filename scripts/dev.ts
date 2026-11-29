@@ -16,7 +16,7 @@ export function runDev(env: Readonly<Record<string, string | undefined>> = proce
     env: {
       ...localDevEnvironment(WEB_DIR, env),
       NODE_OPTIONS: env['NODE_OPTIONS'] ?? '--no-deprecation',
-    },
+    } as NodeJS.ProcessEnv,
     stdio: 'inherit',
   })
   return new Promise((resolve, reject) => {

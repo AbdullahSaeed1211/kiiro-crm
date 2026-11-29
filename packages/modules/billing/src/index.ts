@@ -3,6 +3,7 @@ export { changeDocumentStatus, createDocument, invoiceFromQuote, updateDocument 
 export {
   decideQuote,
   decideQuoteSchema,
+  issueApprovalsLink,
   issuePortalLink,
   issuePortalLinkSchema,
   linkWorks,
@@ -14,6 +15,7 @@ export {
   PORTAL_LINK_DAYS,
   resolvePortalLink,
   revokePortalLink,
+  withdrawApprovalsLink,
   revokePortalLinkSchema,
 } from './portal'
 export type {
@@ -26,6 +28,7 @@ export type {
   PortalProject,
   PortalPublicDeps,
   PortalReader,
+  PortalScope,
   PortalStaffDeps,
   PortalTokens,
   PortalView,

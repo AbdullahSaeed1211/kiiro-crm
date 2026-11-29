@@ -22,6 +22,7 @@ import { billingDocumentsCollection } from './billing-documents'
 import { portalLinksCollection } from './portal-links'
 import { campaignQueueCollection } from './campaign-queue'
 import { callLogsCollection, contentItemsCollection, deliverablesCollection } from './agency-work'
+import { approvalCommentsCollection } from './approval-comments'
 import { demoManifestsCollection } from './demo-manifests'
 import { webhookDeliveriesCollection } from './webhook-deliveries'
 import { scheduleItemsCollection } from './schedule-items'
@@ -96,6 +97,7 @@ export const spikeCollections: readonly CollectionConfig[] = [
   callLogsCollection,
   deliverablesCollection,
   contentItemsCollection,
+  approvalCommentsCollection,
   scheduleItemsCollection,
   voiceSettingsCollection,
   voiceNumbersCollection,

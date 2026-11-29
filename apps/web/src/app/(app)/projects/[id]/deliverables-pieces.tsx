@@ -5,6 +5,7 @@ import { Button } from '@ops/ui/components/ui/button'
 import { Input } from '@ops/ui/components/ui/input'
 import { z } from 'zod'
 import type { AgencyWorkCopy } from '../../../../i18n/agency-work-copy'
+import { ApprovalThreadToggle } from '../../approval-thread'
 
 export type DeliverableItem = DeliverableRecord & {
   readonly ownerName: string
@@ -16,6 +17,7 @@ export interface NewDeliverableInput {
   readonly projectId: string
   readonly title: string
   readonly linkUrl: string | null
+  readonly description: string | null
   readonly file: File | null
 }
 
@@ -67,6 +69,7 @@ function DeliverableDetails({
         {statusLabel(item, copy)}
         {item.ownerName ? ` · ${item.ownerName}` : ''}
       </p>
+      {item.description ? <p className="mt-2 whitespace-pre-line break-words text-sm">{item.description}</p> : null}
       {item.linkUrl ? (
         <a
           className="mt-1 inline-block text-sm text-primary underline-offset-4 hover:underline"
@@ -177,6 +180,7 @@ export function DeliverableRow({
           onResponseNoteChange(item.id, note)
         }}
       />
+      <ApprovalThreadToggle subject="deliverable" subjectId={item.id} />
     </li>
   )
 }

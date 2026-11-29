@@ -4,7 +4,9 @@ import type { PortalApprovalCopy } from '../../../../i18n/client-approval-copy'
 import { fill } from '../../../../i18n/locale'
 import { StatusChip } from '../../../(app)/billing/status-chip'
 import { ApprovalAnswer, ApproveAll } from './approval-answer'
+import { DeliverablePreview } from './portal-preview'
 import { formatDate, Section } from './portal-sections'
+import { CommentThread } from './portal-thread'
 
 interface Where {
   readonly token: string
@@ -23,17 +25,7 @@ function DeliverableContents({ item, where }: Readonly<{ item: ClientDeliverable
       <span className="font-medium">{item.title}</span>
       <Small>{fill(copy.project, { name: item.projectName })}</Small>
       {item.sentAt === null ? null : <Small>{fill(copy.sentOn, { date: formatDate(locale, item.sentAt) })}</Small>}
-      {item.attachmentName === null ? null : <Small>{fill(copy.file, { name: item.attachmentName })}</Small>}
-      {item.linkUrl === null ? null : (
-        <a
-          href={item.linkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit break-all text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-        >
-          {copy.openLink}
-        </a>
-      )}
+      <DeliverablePreview item={item} token={where.token} copy={copy} />
     </div>
   )
 }
@@ -78,6 +70,20 @@ function AnswerLine({
   )
 }
 
+function Thread({
+  item,
+  kind,
+  where,
+}: Readonly<{ item: ClientDeliverable | ClientContentItem; kind: 'deliverable' | 'content'; where: Where }>) {
+  return (
+    <CommentThread
+      comments={item.comments}
+      target={{ token: where.token, kind, itemId: item.id }}
+      where={{ copy: where.copy, locale: where.locale }}
+    />
+  )
+}
+
 function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <Section title={title}>
@@ -114,12 +120,14 @@ export function ApprovalSections({
             <li key={`${item.id}:${String(item.version)}`} className="grid gap-3 p-4">
               <DeliverableContents item={item} where={where} />
               <ApprovalAnswer token={where.token} kind="deliverable" itemId={item.id} version={item.version} />
+              <Thread item={item} kind="deliverable" where={where} />
             </li>
           ))}
           {waitingContent.map((item) => (
             <li key={`${item.id}:${String(item.version)}`} className="grid gap-3 p-4">
               <ContentContents item={item} where={where} />
               <ApprovalAnswer token={where.token} kind="content" itemId={item.id} version={item.version} />
+              <Thread item={item} kind="content" where={where} />
             </li>
           ))}
         </Group>
@@ -135,6 +143,7 @@ export function ApprovalSections({
                 note={item.responseNote}
                 where={where}
               />
+              <Thread item={item} kind="deliverable" where={where} />
             </li>
           ))}
           {answeredContent.map((item) => (
@@ -146,6 +155,7 @@ export function ApprovalSections({
                 note={item.responseNote}
                 where={where}
               />
+              <Thread item={item} kind="content" where={where} />
             </li>
           ))}
         </Group>

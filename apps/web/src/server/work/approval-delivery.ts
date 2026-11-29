@@ -1,5 +1,5 @@
 import { asId, domainError, err, ok, type Id, type Result } from '@ops/kernel'
-import { issuePortalLink, PORTAL_LINK_DAYS, revokePortalLink, type PortalContact } from '@ops/module-billing'
+import { issueApprovalsLink, PORTAL_LINK_DAYS, withdrawApprovalsLink, type PortalContact } from '@ops/module-billing'
 import { POST as sendEmail } from '../api/routes/email/send/route'
 import { portalUrl } from '../auth/invitation-url'
 import type { ProductContext } from '../auth/context'
@@ -69,11 +69,11 @@ async function chooseRecipient(
   return chosen.email === '' ? fail('VALIDATION', 'Add an email address to this contact first.') : ok(chosen)
 }
 
-/** Only owners and managers issue portal links: the link also opens the client's quotes and invoices, so the caller's own role applies. */
+/** An approvals link opens only the work waiting for approval, so access to the project (checked by the caller) is enough; no role applies. */
 async function issueLink(context: ProductContext, organizationId: Id, recipient: Recipient) {
   const staff = await portalStaffDeps(context)
   const contact: PortalContact = { ...recipient, organizationId }
-  const issued = await issuePortalLink(
+  const issued = await issueApprovalsLink(
     { ...staff, visibleContact: (id) => Promise.resolve(id === contact.id ? contact : undefined) },
     { contactId: recipient.id },
   )
@@ -127,10 +127,16 @@ async function sendLive(input: ApprovalSend & { readonly organizationId: Id }, r
   if (!issued.ok) return issued
   const expiresAt = issued.value.link.expiresAt
   const email = await input.compose(recipient, portalUrl(issued.value.token), expiresAt)
-  const sent = await deliver(input.request, { ...email, to: recipient.email, contactId: recipient.id })
+  const withdraw = () => withdrawApprovalsLink(staff, issued.value.link)
+  // No email reached the client when the send fails or is refused, so the link made for it must not stay live.
+  const sent = await deliver(input.request, { ...email, to: recipient.email, contactId: recipient.id }).catch(
+    async (error: unknown) => {
+      await withdraw()
+      throw error
+    },
+  )
   if (sent.ok) return input.finish({ recipient, sent: sent.value, expiresAt })
-  // No email reached the client, so the link made for it must not stay live.
-  await revokePortalLink(staff, { id: issued.value.link.id })
+  await withdraw()
   return sent
 }
 

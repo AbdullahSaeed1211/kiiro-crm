@@ -7,7 +7,15 @@ export interface PortalApprovalCopy {
   readonly project: string
   readonly sentOn: string
   readonly openLink: string
-  readonly file: string
+  /** `{name}` and `{size}` are filled in. */
+  readonly download: string
+  readonly about: string
+  readonly commentsTitle: string
+  readonly commentLabel: string
+  readonly commentSend: string
+  readonly commentNone: string
+  readonly commentFromYou: string
+  readonly commentSaved: string
   readonly approve: string
   readonly requestChanges: string
   readonly changesLabel: string
@@ -42,6 +50,8 @@ export interface ApprovalMessageCopy {
   /** `{title}` and `{project}` are filled in. */
   readonly approvedNotice: string
   readonly changesNotice: string
+  /** `{title}` and `{project}` are filled in. */
+  readonly commentNotice: string
   /** `{count}` and `{project}` are filled in. */
   readonly approvedBatchNotice: string
   /** Batch email: `{count}`, `{project}` and `{title}` (the list) are used. */
@@ -57,8 +67,15 @@ export const PORTAL_APPROVAL_COPY: Readonly<Record<Locale, PortalApprovalCopy>> 
     earlier: 'Your earlier answers',
     project: 'Project: {name}',
     sentOn: 'Sent {date}',
-    openLink: 'Open the work',
-    file: 'File: {name}',
+    openLink: 'Open',
+    download: 'Download {name} ({size})',
+    about: 'About this work',
+    commentsTitle: 'Comments',
+    commentLabel: 'Add a comment',
+    commentSend: 'Post comment',
+    commentNone: 'No comments yet.',
+    commentFromYou: 'You',
+    commentSaved: 'Comment posted.',
     approve: 'Approve',
     requestChanges: 'Request changes',
     changesLabel: 'What should change?',
@@ -83,8 +100,15 @@ export const PORTAL_APPROVAL_COPY: Readonly<Record<Locale, PortalApprovalCopy>> 
     earlier: 'Tus respuestas anteriores',
     project: 'Proyecto: {name}',
     sentOn: 'Enviado el {date}',
-    openLink: 'Abrir el trabajo',
-    file: 'Archivo: {name}',
+    openLink: 'Abrir',
+    download: 'Descargar {name} ({size})',
+    about: 'Sobre este trabajo',
+    commentsTitle: 'Comentarios',
+    commentLabel: 'Añadir un comentario',
+    commentSend: 'Publicar comentario',
+    commentNone: 'Aún no hay comentarios.',
+    commentFromYou: 'Tú',
+    commentSaved: 'Comentario publicado.',
     approve: 'Aprobar',
     requestChanges: 'Pedir cambios',
     changesLabel: '¿Qué debe cambiar?',
@@ -115,6 +139,7 @@ export const APPROVAL_MESSAGE_COPY: Readonly<Record<Locale, ApprovalMessageCopy>
     linkPlaceholder: '[private approval link, created when you send]',
     approvedNotice: 'Client approved “{title}” in {project}.',
     changesNotice: 'Client asked for changes to “{title}” in {project}.',
+    commentNotice: 'Client commented on “{title}” in {project}.',
     approvedBatchNotice: 'Client approved {count} posts in {project}.',
     batchSubject: 'Please review {count} posts for {project}',
     batchBody:
@@ -130,6 +155,7 @@ export const APPROVAL_MESSAGE_COPY: Readonly<Record<Locale, ApprovalMessageCopy>
     linkPlaceholder: '[enlace privado de aprobación, se crea al enviar]',
     approvedNotice: 'El cliente aprobó “{title}” en {project}.',
     changesNotice: 'El cliente pidió cambios en “{title}” en {project}.',
+    commentNotice: 'El cliente comentó “{title}” en {project}.',
     approvedBatchNotice: 'El cliente aprobó {count} publicaciones en {project}.',
     batchSubject: 'Por favor revisa {count} publicaciones de {project}',
     batchBody:

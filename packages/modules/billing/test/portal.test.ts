@@ -2,10 +2,12 @@ import { asId, type Id } from '@ops/kernel'
 import { describe, expect, it } from 'vitest'
 import {
   decideQuote,
+  issueApprovalsLink,
   issuePortalLink,
   openPortal,
   PORTAL_INVALID,
   revokePortalLink,
+  withdrawApprovalsLink,
   type BillingDocument,
   type PortalContact,
   type PortalLink,
@@ -199,5 +201,59 @@ describe('client portal quote answers', () => {
     }
     const other = await decideQuote(client, { token: TOKEN, quoteId: 'q-other', decision: 'accept' })
     expect(other.ok ? null : other.error.code).toBe('NOT_FOUND')
+  })
+})
+
+describe('approvals-only portal links', () => {
+  it('open no quotes, invoices or projects, and never read them', async () => {
+    const { staff, client } = setup()
+    await issueApprovalsLink(staff('staff'), { contactId: 'contact-1' })
+    const reads: string[] = []
+    const guarded: PortalPublicDeps = {
+      ...client,
+      reader: {
+        organizationName: (orgId) => client.reader.organizationName(orgId),
+        documents: (orgId) => {
+          reads.push('documents')
+          return client.reader.documents(orgId)
+        },
+        projects: () => {
+          reads.push('projects')
+          return Promise.resolve([])
+        },
+      },
+    }
+    const view = await openPortal(guarded, TOKEN)
+    if (!view.ok) throw new Error('expected the portal to open')
+    expect(view.value).toMatchObject({ organizationName: 'Client Co', quotes: [], invoices: [], projects: [] })
+    expect(view.value.link.scope).toBe('approvals')
+    expect(reads).toEqual([])
+  })
+
+  it('cannot answer a quote, with the same reply as a wrong link', async () => {
+    const { staff, client, events } = setup()
+    await issueApprovalsLink(staff('staff'), { contactId: 'contact-1' })
+    const result = await decideQuote(client, { token: TOKEN, quoteId: 'q-sent', decision: 'accept' })
+    expect(result.ok ? null : result.error.message).toBe(PORTAL_INVALID)
+    expect(events).not.toContain('quote.accepted')
+  })
+})
+
+describe('who may issue and withdraw approvals links', () => {
+  it('can be issued by any staff member, while a full link stays with owners and managers', async () => {
+    const { staff, links } = setup()
+    expect((await issueApprovalsLink(staff('staff'), { contactId: 'contact-1' })).ok).toBe(true)
+    expect(links.all[0]?.scope).toBe('approvals')
+    expect((await issuePortalLink(staff('staff'), { contactId: 'contact-1' })).ok).toBe(false)
+    await issuePortalLink(staff(), { contactId: 'contact-1' })
+    expect(links.all[1]?.scope).toBe('full')
+  })
+
+  it('can be withdrawn by its sender, but a full link cannot', async () => {
+    const { staff, links } = setup()
+    await issueApprovalsLink(staff('staff'), { contactId: 'contact-1' })
+    await issuePortalLink(staff(), { contactId: 'contact-1' })
+    for (const link of [...links.all]) await withdrawApprovalsLink(staff('staff'), link)
+    expect(links.all.map((link) => link.revokedAt === null)).toEqual([false, true])
   })
 })

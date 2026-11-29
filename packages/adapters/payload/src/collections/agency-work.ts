@@ -25,7 +25,7 @@ const CONTENT_STATUSES = [
   'published',
 ] as const
 
-function agencyCollection({
+export function agencyCollection({
   access,
   ...definition
 }: SpikeCollectionDefinition & { access: NonNullable<CollectionConfig['access']> }): CollectionConfig {
@@ -48,7 +48,7 @@ const projectScope: Access = async ({ req }) => {
   return actor?.active === true ? projectScopeRule(actor) : false
 }
 
-const projectAccess = {
+export const projectAccess = {
   read: projectScope,
   create: systemOnly,
   update: systemOnly,
@@ -183,6 +183,7 @@ export const deliverablesCollection = agencyCollection({
       defaultValue: 'draft',
       index: true,
     },
+    { name: 'description', type: 'textarea', maxLength: 5_000 },
     textField('linkUrl', { maxLength: 2_000 }),
     relationshipTo('attachment', COLLECTIONS.attachments),
     epochMs('sentAt'),

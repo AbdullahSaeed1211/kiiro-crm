@@ -92,6 +92,7 @@ export async function createDeliverable(deps: WorkDeps, input: unknown): Promise
       projectId: project.id,
       title: value.title,
       ownerId: owner.value,
+      description: nullableText(value.description),
       linkUrl: value.linkUrl ?? null,
       attachmentId,
       status: 'draft',

@@ -22,6 +22,7 @@ import { EXPORT_CONTRACTS } from './contracts-export'
 import { EXTRA_CONTRACTS, listQuery } from './contracts-extra'
 import { AGENT_CONTRACTS } from './contracts-agents'
 import { APPROVAL_LINK_CONTRACTS } from './contracts-approval-links'
+import { APPROVAL_COMMENT_CONTRACTS } from './contracts-approval-comments'
 import { ATTENDANCE_CONTRACTS } from './contracts-attendance'
 import { PROJECT_CONTRACTS } from './contracts-projects'
 import { VOICE_CONTRACTS } from './contracts-voice'
@@ -41,6 +42,7 @@ import { APPROVAL_CONTRACTS } from './contracts-approval'
 const API_CONTRACTS = {
   ...AGENT_CONTRACTS,
   ...APPROVAL_LINK_CONTRACTS,
+  ...APPROVAL_COMMENT_CONTRACTS,
   ...ATTENDANCE_CONTRACTS,
   ...PROJECT_CONTRACTS,
   ...VOICE_CONTRACTS,

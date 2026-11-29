@@ -33,6 +33,7 @@ export const createDeliverableSchema = z.strictObject({
   projectId: nonEmptyId,
   title: agencyTitle,
   ownerId: nonEmptyId.optional(),
+  description: z.string().trim().max(5_000, 'Use 5,000 characters or fewer.').nullable().optional(),
   linkUrl: webUrl,
   attachmentId: optionalRef,
 })

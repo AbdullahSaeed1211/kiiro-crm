@@ -8,6 +8,7 @@ import type {
   PortalLinkState,
   PortalLinkSummary,
   PortalPublicDeps,
+  PortalScope,
   PortalStaffDeps,
   PortalView,
 } from './portal-ports'
@@ -32,12 +33,11 @@ export const revokePortalLinkSchema = z.object({ id }).strict()
 const listPortalLinksSchema = z.object({ organizationId: id }).strict()
 export const decideQuoteSchema = z.object({ token, quoteId: id, decision: z.enum(['accept', 'decline']) }).strict()
 
-/** Sends a new link to a client contact. The token is returned once, to email or copy; only its hash is kept. */
-export async function issuePortalLink(
+async function issue(
   deps: PortalStaffDeps,
   input: unknown,
+  scope: PortalScope,
 ): Promise<BillingResult<{ readonly link: PortalLink; readonly token: string }>> {
-  if (!isManagerUp(deps.actor)) return fail('FORBIDDEN', 'Only owners and managers can share the client portal.')
   const parsed = issuePortalLinkSchema.safeParse(input)
   if (!parsed.success) return fail('VALIDATION', 'Choose a contact.')
   const contact = await deps.visibleContact(asId(parsed.data.contactId))
@@ -49,16 +49,43 @@ export async function issuePortalLink(
     organizationId: contact.organizationId,
     contactId: contact.id,
     email: contact.email,
+    scope,
     tokenHash,
     expiresAt: deps.clock.now() + PORTAL_LINK_DAYS * DAY_MS,
     createdById: deps.actor.id,
   })
   await deps.audit({
-    verb: 'portal.link_sent',
+    verb: scope === 'full' ? 'portal.link_sent' : 'portal.approval_link_sent',
     summary: contact.email,
     data: { organizationId: contact.organizationId },
   })
   return ok({ link, token: secret })
+}
+
+/** Sends a new full link to a client contact. The token is returned once, to email or copy; only its hash is kept. */
+export function issuePortalLink(
+  deps: PortalStaffDeps,
+  input: unknown,
+): Promise<BillingResult<{ readonly link: PortalLink; readonly token: string }>> {
+  if (!isManagerUp(deps.actor))
+    return Promise.resolve(fail('FORBIDDEN', 'Only owners and managers can share the client portal.'))
+  return issue(deps, input, 'full')
+}
+
+/**
+ * A link that opens only the work waiting for approval. It shows nothing financial, so the caller needs only access
+ * to the work being sent, which the caller has already checked; no role applies.
+ */
+export function issueApprovalsLink(
+  deps: PortalStaffDeps,
+  input: unknown,
+): Promise<BillingResult<{ readonly link: PortalLink; readonly token: string }>> {
+  return issue(deps, input, 'approvals')
+}
+
+/** Stops the approvals link the caller just issued when its email never went out. A link with another scope is left alone. */
+export async function withdrawApprovalsLink(deps: PortalStaffDeps, link: PortalLink): Promise<void> {
+  if (link.scope === 'approvals') await deps.links.markRevoked(link.id, deps.clock.now())
 }
 
 /** Stops a link from working at once. */
@@ -93,6 +120,7 @@ export function portalLinkSummary(link: PortalLink, now: number): PortalLinkSumm
     organizationId: link.organizationId,
     contactId: link.contactId,
     email: link.email,
+    scope: link.scope,
     state: portalLinkState(link, now),
     expiresAt: link.expiresAt,
     lastOpenedAt: link.lastOpenedAt,
@@ -123,6 +151,15 @@ export async function resolvePortalLink(
   return link !== undefined && linkWorks(link, deps.clock.now()) ? link : undefined
 }
 
+/** The link only when it opens the whole portal; an approvals link has no quotes to answer. */
+async function resolveFullLink(
+  deps: Pick<PortalPublicDeps, 'links' | 'tokens' | 'clock'>,
+  secret: string,
+): Promise<PortalLink | undefined> {
+  const link = await resolvePortalLink(deps, secret)
+  return link?.scope === 'full' ? link : undefined
+}
+
 /** Drafts and voided documents stay internal; the client sees what was sent to them. */
 const shown = (document: BillingDocument): boolean => document.status !== 'draft' && document.status !== 'void'
 
@@ -130,10 +167,12 @@ const shown = (document: BillingDocument): boolean => document.status !== 'draft
 export async function openPortal(deps: PortalPublicDeps, secret: string): Promise<BillingResult<PortalView>> {
   const link = await resolvePortalLink(deps, secret)
   if (link === undefined) return fail('NOT_FOUND', PORTAL_INVALID)
+  const full = link.scope === 'full'
+  // An approvals link never reads quotes, invoices or projects, so nothing financial can reach its page.
   const [organizationName, documents, projects] = await Promise.all([
     deps.reader.organizationName(link.organizationId),
-    deps.reader.documents(link.organizationId),
-    deps.reader.projects(link.organizationId),
+    full ? deps.reader.documents(link.organizationId) : [],
+    full ? deps.reader.projects(link.organizationId) : [],
     // The open timestamp is telemetry; a write failure must not hide the documents the client came to read.
     deps.links.markOpened(link.id, deps.clock.now()).catch(() => undefined),
   ])
@@ -160,7 +199,7 @@ async function quoteFor(deps: PortalPublicDeps, link: PortalLink, quoteId: Id): 
 export async function decideQuote(deps: PortalPublicDeps, input: unknown): Promise<BillingResult<BillingDocument>> {
   const parsed = decideQuoteSchema.safeParse(input)
   if (!parsed.success) return fail('NOT_FOUND', PORTAL_INVALID)
-  const link = await resolvePortalLink(deps, parsed.data.token)
+  const link = await resolveFullLink(deps, parsed.data.token)
   if (link === undefined) return fail('NOT_FOUND', PORTAL_INVALID)
   const quote = await quoteFor(deps, link, asId(parsed.data.quoteId))
   if (quote === undefined) return fail('NOT_FOUND', 'Quote not found.')

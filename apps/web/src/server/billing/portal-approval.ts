@@ -1,4 +1,4 @@
-import { createClientApprovalStore, createNotificationStore } from '@ops/adapter-payload'
+import { createApprovalCommentStore, createClientApprovalStore, createNotificationStore } from '@ops/adapter-payload'
 import { asId, systemClock, type Id, type Result } from '@ops/kernel'
 import { PORTAL_INVALID, resolvePortalLink, type PortalLink, type PortalPublicDeps } from '@ops/module-billing'
 import {
@@ -8,6 +8,7 @@ import {
   listClientContent,
   listClientDeliverables,
   type ClientAnswerEvent,
+  type ClientCommentEvent,
   type ClientAnswerer,
   type ClientApprovalDeps,
   type ClientContentItem,
@@ -21,6 +22,7 @@ import { actionError, toActionResult, type ActionResult } from '../action-result
 import { payloadForAuth } from '../auth/api'
 import { loadPortalWorkspace } from './portal-page'
 import { portalPublicDeps } from './portal-deps'
+import { postCommentWith, portalFileWith } from './portal-comment-core'
 import { allowDeliverableAnswer } from './portal-rate-limit'
 
 const answerInput = z.object({ token: z.string(), kind: z.enum(['deliverable', 'content', 'content_batch']) }).loose()
@@ -60,6 +62,23 @@ async function notifyAnswer(payload: Payload, req: PayloadRequest, event: Client
     })
 }
 
+async function notifyComment(payload: Payload, req: PayloadRequest, event: ClientCommentEvent): Promise<void> {
+  const { locale } = await loadPortalWorkspace()
+  const message = fill(catalogFor(APPROVAL_MESSAGE_COPY, locale).commentNotice, {
+    title: event.title,
+    project: event.project.name,
+  })
+  const store = createNotificationStore(payload)
+  for (const userId of await recipients(payload, req, event.recipientIds))
+    await store.insertIfAbsent({
+      userId,
+      type: 'client_response',
+      dedupeKey: `${event.subject}:${event.subjectId}:client_comment:${event.commentId}:${userId}`,
+      record: { type: 'project', id: event.project.id },
+      data: { message, subjectId: event.subjectId, kind: event.subject, comment: true },
+    })
+}
+
 /** The client's side of approval: only a token, no session. */
 async function portalApprovalDeps(): Promise<ClientApprovalDeps & { readonly req: PayloadRequest }> {
   const payload = await payloadForAuth()
@@ -67,9 +86,11 @@ async function portalApprovalDeps(): Promise<ClientApprovalDeps & { readonly req
   return {
     req,
     store: createClientApprovalStore(req),
+    comments: createApprovalCommentStore(req),
     clock: systemClock,
     allow: allowDeliverableAnswer,
     notify: (event) => notifyAnswer(payload, req, event),
+    notifyComment: (event) => notifyComment(payload, req, event),
   }
 }
 
@@ -148,4 +169,16 @@ export async function answerAsClient(input: unknown): Promise<ActionResult> {
       data: { organizationId: link.organizationId, portalLinkId: link.id, kind },
     })
   return toActionResult(result.ok ? { ok: true, value: undefined } : result)
+}
+
+/** A client's comment through their link; the token is the only credential. */
+export async function commentAsClient(input: unknown): Promise<ActionResult> {
+  const [publicDeps, approval] = await Promise.all([portalPublicDeps(), portalApprovalDeps()])
+  return postCommentWith({ publicDeps, approval, contactName: (id) => contactName(approval, id) }, input)
+}
+
+/** The file a token may open, or `undefined` for a wrong, expired or revoked token and for any file it may not see. */
+export async function portalFileFor(request: { token: string; attachmentId: string }) {
+  const [publicDeps, approval] = await Promise.all([portalPublicDeps(), portalApprovalDeps()])
+  return portalFileWith({ publicDeps, approval }, request)
 }
